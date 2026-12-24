@@ -78,10 +78,16 @@ body.cm-consent-showing .cm-fab{display:none}
 .cm-chip-on .cm-chip-ico{color:#7FE0C8}
 .cm-chip-on .cm-chip-n{background:rgba(255,255,255,.16);color:#fff}
 
+.cm-surprise{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 13px;border:1.5px solid var(--cm-mint);border-radius:999px;background:var(--cm-mint-soft);color:var(--cm-mint);font-family:inherit;font-weight:800;font-size:.72rem;cursor:pointer;white-space:nowrap}
+.cm-surprise:hover{background:var(--cm-mint);color:#fff}
+.cm-homefaq{padding:28px 14px 0;max-width:780px;margin:0 auto}
+.cm-homefaq-title{font-size:1.2rem;margin-bottom:10px}
+.cm-homefaq-list{display:grid;gap:10px}
+
 /* Shelf + masonry cards */
 .cm-main{max-width:1200px;margin:0 auto;padding:0 0 44px}
 .cm-shelf{padding:0 12px}
-.cm-shelf-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:6px 2px 8px}
+.cm-shelf-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 2px 8px}
 .cm-shelf-title{font-size:1.16rem;margin:0}
 .cm-shelf-count{font-size:.72rem;font-weight:800;letter-spacing:.02em;color:var(--cm-muted);margin:0;white-space:nowrap}
 .cm-board{column-count:2;column-gap:10px}
@@ -204,6 +210,7 @@ body.cm-consent-showing .cm-fab{display:none}
   .cm-board{column-count:3;column-gap:12px}
   .cm-lanehead,.cm-playshead,.cm-pagehead,.cm-crumbs{padding-left:22px;padding-right:22px;margin-left:0;margin-right:0}
   .cm-story,.game-stage{margin-left:20px;margin-right:20px}
+  .cm-homefaq{padding-left:20px;padding-right:20px}
   .cm-catbtn{width:auto;padding:0 16px}
   .cm-catbtn-label{display:inline}
 }
