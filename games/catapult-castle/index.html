@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Catapult Castle — playable game</title>
+<style>
+  html,body{margin:0;height:100%;background:#eafaf3;overflow:hidden;font-family:"Segoe UI",system-ui,Arial,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+  #stage{position:fixed;inset:0}
+  canvas{width:100%;height:100%;display:block;touch-action:none}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+<script>
+(function () {
+  'use strict';
+  var cv = document.getElementById('c');
+  var ctx = cv.getContext('2d');
+  var W = 480, H = 360;
+  var view = { scale: 1, ox: 0, oy: 0, dpr: 1 };
+  var GRAV = 700, GROUND = H - 30;
+  var LAUNCH = { x: 62, y: H - 74 };
+  var LEVELS = [
+    { name: 'Stone gate', rows: [[3], [2], [1]], baseX: 330, baseY: GROUND, shots: 3 },
+    { name: 'Twin stack', rows: [[1, 1], [1, 1], [1, 1], [1, 1]], baseX: 300, baseY: GROUND, shots: 3 },
+    { name: 'Watchtower', rows: [[2, 1], [1, 1], [1, 1], [1, 1]], baseX: 290, baseY: GROUND, shots: 4 }
+  ];
+  var BW = 28, BH = 22, GAP = 3;
+  var level = 0, blocks = [], ball = null, shotsLeft = 0, score = 0, best = 0;
+  var state = 'ready', message = 'Drag to aim, release to launch', aiming = false, aimPoint = null;
+  var shotTimer = 0, levelDelay = 0, last = 0;
+  var blockColors = ['#ff6f61', '#2ec4a6', '#ffb347', '#6c63ff', '#ff8fa3', '#3bc9db'];
+
+  try { best = parseInt(window.localStorage.getItem('coralmint_catapult_best') || '0', 10) || 0; } catch (e) { best = 0; }
+
+  function resize() {
+    var rect = cv.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.max(1, Math.round(rect.width * dpr));
+    cv.height = Math.max(1, Math.round(rect.height * dpr));
+    var s = Math.min(cv.width / W, cv.height / H);
+    view.scale = s; view.ox = (cv.width - W * s) / 2; view.oy = (cv.height - H * s) / 2; view.dpr = dpr;
+  }
+  function toLogical(clientX, clientY) {
+    var rect = cv.getBoundingClientRect();
+    var x = (clientX - rect.left) * view.dpr, y = (clientY - rect.top) * view.dpr;
+    return { x: (x - view.ox) / view.scale, y: (y - view.oy) / view.scale };
+  }
+  function buildLevel(idx) {
+    level = idx;
+    var def = LEVELS[level];
+    blocks = [];
+    var rows = def.rows;
+    for (var r = 0; r < rows.length; r++) {
+      var row = rows[r];
+      var cols = row.length;
+      var totalW = cols * BW + (cols - 1) * GAP;
+      var startX = def.baseX - totalW / 2;
+      for (var c = 0; c < cols; c++) {
+        var bx = startX + c * (BW + GAP);
+        var by = def.baseY - (r + 1) * BH - r * GAP - 2;
+        blocks.push({ x: bx, y: by, w: BW, h: BH, ox: bx + BW / 2, oy: by + BH / 2, vx: 0, vy: 0, rot: 0, rotV: 0, cleared: false, color: blockColors[(r + c) % blockColors.length] });
+      }
+    }
+    shotsLeft = def.shots;
+    resetBall();
+    message = def.name + ': drag to aim, release to launch';
+  }
+  function resetBall() {
+    ball = null; aiming = false; aimPoint = null; shotTimer = 0;
+  }
+  function newGame() {
+    score = 0; state = 'play';
+    buildLevel(0);
+  }
+  function launchVelocity() {
+    if (!aimPoint) { return { vx: 0, vy: 0 }; }
+    var dx = aimPoint.x - LAUNCH.x, dy = aimPoint.y - LAUNCH.y;
+    var k = 2.9;
+    var vx = dx * k, vy = dy * k;
+    var sp = Math.hypot(vx, vy);
+    var maxSp = 640;
+    if (sp > maxSp) { vx = vx / sp * maxSp; vy = vy / sp * maxSp; }
+    return { vx: vx, vy: vy };
+  }
+  function shoot() {
+    if (state !== 'play' || ball || shotsLeft <= 0) { return; }
+    var v = launchVelocity();
+    if (Math.hypot(v.vx, v.vy) < 90 || v.vx < 0) { aiming = false; aimPoint = null; return; }
+    ball = { x: LAUNCH.x, y: LAUNCH.y, vx: v.vx, vy: v.vy, r: 9, rest: 0 };
+    shotsLeft--;
+    aiming = false; aimPoint = null;
+  }
+  function circleRect(cx, cy, r, rx, ry, rw, rh) {
+    var nx = Math.max(rx, Math.min(cx, rx + rw));
+    var ny = Math.max(ry, Math.min(cy, ry + rh));
+    var dx = cx - nx, dy = cy - ny;
+    if (dx * dx + dy * dy > r * r) { return null; }
+    if (dx === 0 && dy === 0) {
+      var left = cx - rx, right = rx + rw - cx, top = cy - ry, bottom = ry + rh - cy;
+      var m = Math.min(left, right, top, bottom);
+      if (m === left) { return { nx: -1, ny: 0 }; }
+      if (m === right) { return { nx: 1, ny: 0 }; }
+      if (m === top) { return { nx: 0, ny: -1 }; }
+      return { nx: 0, ny: 1 };
+    }
+    var d = Math.hypot(dx, dy);
+    return { nx: dx / d, ny: dy / d };
+  }
+  function clearedCount() {
+    var n = 0;
+    for (var i = 0; i < blocks.length; i++) { if (blocks[i].cleared) { n++; } }
+    return n;
+  }
+  function update(dt) {
+    var i;
+    if (levelDelay > 0) {
+      levelDelay -= dt;
+      if (levelDelay <= 0) {
+        if (level + 1 < LEVELS.length) {
+          buildLevel(level + 1);
+        } else {
+          state = 'over';
+          if (score > best) { best = score; try { window.localStorage.setItem('coralmint_catapult_best', String(best)); } catch (e) {} }
+          message = 'All castles toppled! Score ' + score + '. Tap to play again.';
+        }
+      }
+      return;
+    }
+    for (i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (b.cleared) { continue; }
+      if (b.vx !== 0 || b.vy !== 0 || b.rotV !== 0) {
+        b.vy += 900 * dt;
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        b.rot += b.rotV * dt;
+        if (b.y + b.h > GROUND) {
+          b.y = GROUND - b.h;
+          b.vy *= -0.22; b.vx *= 0.78; b.rotV *= 0.6;
+          if (Math.abs(b.vy) < 30) { b.vy = 0; }
+          if (Math.abs(b.vx) < 16) { b.vx = 0; }
+          if (Math.abs(b.rotV) < 0.4) { b.rotV = 0; }
+        }
+        if (b.x < -60 || b.x > W + 60) { b.cleared = true; }
+        if (!b.cleared) {
+          var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+          var moved = Math.hypot(cx - b.ox, cy - b.oy);
+          if (moved > 42 || Math.abs(b.rot) > 1.25) { b.cleared = true; }
+        }
+      }
+    }
+    if (ball) {
+      ball.vy += GRAV * dt;
+      ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+      if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = -ball.vx * 0.5; }
+      if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx = -ball.vx * 0.5; }
+      for (i = 0; i < blocks.length; i++) {
+        var tb = blocks[i];
+        if (tb.cleared) { continue; }
+        if (ball.x + ball.r < tb.x || ball.x - ball.r > tb.x + tb.w || ball.y + ball.r < tb.y || ball.y - ball.r > tb.y + tb.h) { continue; }
+        var hit = circleRect(ball.x, ball.y, ball.r, tb.x, tb.y, tb.w, tb.h);
+        if (hit) {
+          var sp = Math.hypot(ball.vx, ball.vy);
+          tb.vx += ball.vx * 0.55 + (Math.random() - 0.5) * 40;
+          tb.vy += Math.min(0, ball.vy) * 0.35 - 60 - sp * 0.15;
+          tb.rotV += (ball.vx > 0 ? 1 : -1) * (2 + sp * 0.012);
+          ball.vx = ball.vx * -0.28; ball.vy = ball.vy * -0.25;
+          ball.x += hit.nx * 4; ball.y += hit.ny * 4;
+        }
+      }
+      if (ball.y + ball.r >= GROUND) {
+        ball.y = GROUND - ball.r;
+        if (Math.abs(ball.vy) < 55) { ball.vy = 0; ball.vx *= Math.pow(0.02, dt); }
+        else { ball.vy = -Math.abs(ball.vy) * 0.28; }
+        ball.vx *= 0.82;
+      }
+      if (Math.hypot(ball.vx, ball.vy) < 22) { ball.rest += dt; } else { ball.rest = 0; }
+      if (ball.x > W + 40 || ball.rest > 0.55) { ball = null; }
+    }
+    if (state === 'play' && !ball && levelDelay <= 0) {
+      if (clearedCount() === blocks.length && blocks.length > 0) {
+        var bonus = shotsLeft * 20;
+        score += blocks.length * 10 + bonus;
+        message = 'Castle cleared! +' + bonus + ' shot bonus.';
+        levelDelay = 1.2;
+        ball = null;
+      } else if (shotsLeft <= 0 && !ball) {
+        shotsLeft = LEVELS[level].shots;
+        resetBall();
+        message = 'Out of shots — the castle resets. Try a new angle!';
+        for (var k = 0; k < blocks.length; k++) {
+          blocks[k].vx = 0; blocks[k].vy = 0; blocks[k].rot = 0; blocks[k].rotV = 0; blocks[k].cleared = false;
+          blocks[k].x = blocks[k].ox - blocks[k].w / 2; blocks[k].y = blocks[k].oy - blocks[k].h / 2;
+        }
+      }
+    }
+  }
+  function finishShot() { ball = null; }
+  function draw() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#eafaf3'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(view.scale, 0, 0, view.scale, view.ox, view.oy);
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#d9f6ec'); g.addColorStop(1, '#fff4f0');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,111,97,.16)';
+    ctx.beginPath(); ctx.arc(400, 70, 44, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#bfeadc'; ctx.fillRect(0, GROUND, W, H - GROUND);
+    ctx.fillStyle = '#0f766e'; ctx.fillRect(0, GROUND, W, 3);
+    ctx.fillStyle = '#0f766e';
+    ctx.beginPath(); ctx.moveTo(38, GROUND); ctx.lineTo(52, GROUND - 46); ctx.lineTo(72, GROUND - 46); ctx.lineTo(86, GROUND); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(52, GROUND - 46); ctx.lineTo(40, GROUND - 78); ctx.stroke();
+    ctx.fillStyle = 'rgba(15,118,110,.18)';
+    ctx.beginPath(); ctx.arc(40, GROUND - 78, 8, 0, Math.PI * 2); ctx.fill();
+    var i;
+    for (i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      ctx.save();
+      ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+      ctx.rotate(b.rot);
+      if (b.cleared) { ctx.globalAlpha = 0.35; }
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      if (ctx.roundRect) { ctx.roundRect(-b.w / 2, -b.h / 2, b.w, b.h, 5); } else { ctx.rect(-b.w / 2, -b.h / 2, b.w, b.h); }
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.35)';
+      ctx.fillRect(-b.w / 2 + 3, -b.h / 2 + 3, b.w - 6, 4);
+      ctx.restore();
+    }
+    if (aiming && aimPoint && !ball) {
+      var v = launchVelocity();
+      ctx.fillStyle = 'rgba(15,118,110,.5)';
+      for (i = 0; i < 28; i++) {
+        var t = i * 0.055;
+        var px = LAUNCH.x + v.vx * t, py = LAUNCH.y + v.vy * t + 0.5 * GRAV * t * t;
+        if (py > GROUND || px > W) { break; }
+        ctx.beginPath(); ctx.arc(px, py, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (ball) {
+      ctx.fillStyle = '#0f766e'; ctx.shadowColor = '#0f766e'; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    ctx.font = '700 15px ui-monospace, Consolas, monospace';
+    ctx.textAlign = 'left'; ctx.fillStyle = '#0f766e'; ctx.fillText('SCORE ' + score, 14, 26);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#4f7a74';
+    ctx.fillText('SHOTS ' + Math.max(0, shotsLeft) + ' · LEVEL ' + (level + 1) + '/' + LEVELS.length, W / 2 + 20, 26);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#c24b3f'; ctx.fillText('BEST ' + best, W - 14, 26);
+    if (message) {
+      ctx.textAlign = 'center';
+      ctx.font = '700 14px "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = '#143b38';
+      ctx.fillText(message, W / 2, H - 10);
+    }
+  }
+  function loop(ts) {
+    if (!last) { last = ts; }
+    var dt = Math.min(0.033, (ts - last) / 1000);
+    last = ts;
+    update(dt); draw();
+    window.requestAnimationFrame(loop);
+  }
+  cv.addEventListener('pointerdown', function (ev) {
+    ev.preventDefault();
+    if (state === 'over') { newGame(); return; }
+    if (ball || levelDelay > 0 || state !== 'play') { return; }
+    aiming = true;
+    aimPoint = toLogical(ev.clientX, ev.clientY);
+  });
+  cv.addEventListener('pointermove', function (ev) { if (aiming) { aimPoint = toLogical(ev.clientX, ev.clientY); } });
+  cv.addEventListener('pointerup', function (ev) {
+    if (!aiming) { return; }
+    aimPoint = toLogical(ev.clientX, ev.clientY);
+    shoot();
+  });
+  cv.addEventListener('pointercancel', function () { aiming = false; aimPoint = null; });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); if (state === 'over') { newGame(); } }
+  });
+  window.addEventListener('resize', resize);
+  resize();
+  newGame();
+  window.requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

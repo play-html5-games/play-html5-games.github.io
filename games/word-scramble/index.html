@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Word Scramble — playable game</title>
+<style>
+  html,body{margin:0;height:100%;background:#eafaf3;color:#143b38;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;box-sizing:border-box;overflow:auto}
+  .head{text-align:center}
+  .head h1{margin:0 0 2px;font-size:1.15rem;color:#0f766e}
+  .head p{margin:0;font-size:.78rem;color:#4f7a74}
+  .stats{display:flex;gap:18px;font-size:.84rem;color:#4f7a74}
+  .stats b{color:#143b38}
+  .hint{font-size:.9rem;font-weight:700;color:#0f766e;background:#d9f6ec;border-radius:999px;padding:7px 16px;text-align:center;max-width:92vw}
+  .slots{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+  .slot{width:36px;height:42px;border-radius:10px;background:#fff;border:2px solid #c8ebde;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.15rem;text-transform:uppercase;color:#143b38}
+  .slot.filled{border-color:#2ec4a6;background:#e3f7ef}
+  .tiles{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;max-width:94vw}
+  .tile{width:42px;height:46px;border:0;border-radius:12px;background:#ff6f61;color:#fff;font-weight:800;font-size:1.2rem;text-transform:uppercase;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 #d94f43}
+  .tile:active{transform:translateY(2px);box-shadow:0 2px 0 #d94f43}
+  .tile.used{background:#e6d9d6;color:#b9a7a3;box-shadow:0 4px 0 #cfbebb;cursor:default}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .actions button{border:2px solid #c8ebde;background:#fff;color:#143b38;border-radius:999px;padding:8px 16px;font-weight:800;font-size:.82rem;cursor:pointer;font-family:inherit}
+  .actions button:active{background:#d9f6ec}
+  #skip{background:#0f766e;color:#fff;border-color:#0f766e}
+  .msg{min-height:20px;font-size:.84rem;font-weight:700;color:#4f7a74;text-align:center;max-width:92vw}
+  .msg.ok{color:#0f766e}
+  .msg.bad{color:#c24b3f}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="head">
+    <h1>Word Scramble</h1>
+    <p>Tap the letters in the right order to build the hidden word.</p>
+  </div>
+  <div class="stats"><span>Solved <b id="solved">0</b></span><span>Round <b id="round">1</b></span><span>Skipped <b id="skipped">0</b></span></div>
+  <div class="hint" id="hint">Hint: —</div>
+  <div class="slots" id="slots" aria-label="Your answer"></div>
+  <div class="tiles" id="tiles" aria-label="Scrambled letters"></div>
+  <div class="actions">
+    <button type="button" id="shuffleBtn">Shuffle letters</button>
+    <button type="button" id="erase">Erase</button>
+    <button type="button" id="skip">Skip word</button>
+  </div>
+  <div class="msg" id="msg">Tap a letter to start.</div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var WORDS = [
+    ['planet', 'A large world that orbits a star.'],
+    ['garden', 'A plot of soil where flowers or vegetables grow.'],
+    ['silver', 'A shiny grey metal, second on the Olympic podium.'],
+    ['rocket', 'A vehicle that launches into space.'],
+    ['candle', 'A wax stick with a wick that gives light.'],
+    ['market', 'A place where people buy and sell goods.'],
+    ['forest', 'A large area covered with trees.'],
+    ['bridge', 'A structure built to cross a river or road.'],
+    ['window', 'A glass opening in a wall that lets in light.'],
+    ['orange', 'A citrus fruit and a colour between red and yellow.'],
+    ['guitar', 'A musical instrument with six strings.'],
+    ['doctor', 'A person trained to treat illness.'],
+    ['island', 'A piece of land completely surrounded by water.'],
+    ['monkey', 'A playful primate that likes bananas.'],
+    ['pencil', 'A writing tool with a graphite core.'],
+    ['summer', 'The warmest season of the year.'],
+    ['winter', 'The coldest season of the year.'],
+    ['camera', 'A device used to take photographs.'],
+    ['dragon', 'A mythical fire-breathing creature.'],
+    ['castle', 'A large stone building with towers and walls.'],
+    ['engine', 'The part of a car that turns fuel into movement.'],
+    ['hammer', 'A tool with a heavy head used to drive nails.'],
+    ['jungle', 'A dense tropical forest full of wildlife.'],
+    ['kitchen', 'The room where meals are cooked.'],
+    ['ladder', 'A set of steps used for climbing.'],
+    ['magnet', 'An object that attracts iron and steel.'],
+    ['needle', 'A thin sharp tool used for sewing.'],
+    ['oyster', 'A shellfish that can contain a pearl.'],
+    ['pocket', 'A small pouch sewn into clothing.'],
+    ['rabbit', 'A small long-eared animal that hops.'],
+    ['saddle', 'A seat strapped onto a horse.'],
+    ['tunnel', 'A passage dug through a hill or under water.'],
+    ['velvet', 'A soft fabric with a thick, smooth pile.'],
+    ['wallet', 'A small case for carrying cards and money.'],
+    ['yellow', 'The bright colour of a lemon or a sunflower.'],
+    ['zipper', 'A fastening with teeth that slides open and shut.']
+  ];
+  var pool = [], current = null, tiles = [], answer = [], solved = 0, skipped = 0, round = 1;
+  var hintEl = document.getElementById('hint');
+  var slotsEl = document.getElementById('slots');
+  var tilesEl = document.getElementById('tiles');
+  var msgEl = document.getElementById('msg');
+  var solvedEl = document.getElementById('solved');
+  var roundEl = document.getElementById('round');
+  var skippedEl = document.getElementById('skipped');
+  var lock = false;
+
+  function shuffleArray(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function refillPool() {
+    pool = WORDS.slice();
+    shuffleArray(pool);
+  }
+  function scrambleLetters(word) {
+    var chars = word.split('');
+    var tries = 0;
+    var out;
+    do {
+      out = shuffleArray(chars.slice());
+      tries++;
+    } while (out.join('') === word && tries < 12);
+    return out;
+  }
+  function nextWord() {
+    if (!pool.length) { refillPool(); }
+    var item = pool.pop();
+    current = { word: item[0], hint: item[1] };
+    var chars = scrambleLetters(current.word);
+    tiles = chars.map(function (ch, i) { return { ch: ch, used: false, id: i }; });
+    answer = [];
+    lock = false;
+    hintEl.textContent = 'Hint: ' + current.hint;
+    msgEl.className = 'msg';
+    msgEl.textContent = 'Tap a letter to start.';
+    render();
+  }
+  function render() {
+    var i, html = '';
+    for (i = 0; i < current.word.length; i++) {
+      if (i < answer.length) {
+        html += '<div class="slot filled">' + answer[i].ch + '</div>';
+      } else {
+        html += '<div class="slot">·</div>';
+      }
+    }
+    slotsEl.innerHTML = html;
+    html = '';
+    for (i = 0; i < tiles.length; i++) {
+      html += '<button type="button" class="tile' + (tiles[i].used ? ' used' : '') + '" data-i="' + i + '" aria-label="Letter ' + tiles[i].ch + (tiles[i].used ? ', used' : '') + '">' + tiles[i].ch + '</button>';
+    }
+    tilesEl.innerHTML = html;
+    solvedEl.textContent = String(solved);
+    skippedEl.textContent = String(skipped);
+    roundEl.textContent = String(round);
+  }
+  function tapTile(i) {
+    if (lock) { return; }
+    var t = tiles[i];
+    if (!t || t.used) { return; }
+    t.used = true;
+    answer.push(t);
+    render();
+    if (answer.length === current.word.length) {
+      var guess = answer.map(function (x) { return x.ch; }).join('');
+      if (guess === current.word) {
+        lock = true;
+        solved++;
+        msgEl.className = 'msg ok';
+        msgEl.textContent = 'Correct! ' + current.word.toUpperCase() + ' — next word coming up…';
+        render();
+        setTimeout(function () { round++; nextWord(); }, 950);
+      } else {
+        msgEl.className = 'msg bad';
+        msgEl.textContent = 'Not quite — tap Erase to remove a letter and try again.';
+      }
+    }
+  }
+  function erase() {
+    if (lock || !answer.length) { return; }
+    var last = answer.pop();
+    last.used = false;
+    render();
+    msgEl.className = 'msg';
+    msgEl.textContent = 'Letter removed.';
+  }
+  function shuffleTiles() {
+    if (lock) { return; }
+    var order = shuffleArray(tiles.map(function (t, i) { return i; }));
+    tiles = order.map(function (i) { return tiles[i]; });
+    render();
+  }
+  function skipWord() {
+    if (lock) { return; }
+    skipped++;
+    round++;
+    msgEl.className = 'msg';
+    msgEl.textContent = 'Skipped — the word was ' + current.word.toUpperCase() + '. New word loaded.';
+    nextWord();
+  }
+  tilesEl.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) { return; }
+    var btn = t.closest('.tile');
+    if (btn) { tapTile(parseInt(btn.getAttribute('data-i'), 10)); }
+  });
+  document.getElementById('erase').addEventListener('click', erase);
+  document.getElementById('shuffleBtn').addEventListener('click', shuffleTiles);
+  document.getElementById('skip').addEventListener('click', skipWord);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Backspace') { ev.preventDefault(); erase(); return; }
+    if (ev.key.length === 1 && /[a-zA-Z]/.test(ev.key)) {
+      var ch = ev.key.toLowerCase();
+      for (var i = 0; i < tiles.length; i++) {
+        if (!tiles[i].used && tiles[i].ch === ch) { tapTile(i); return; }
+      }
+    }
+  });
+  refillPool();
+  nextWord();
+})();
+</script>
+</body>
+</html>

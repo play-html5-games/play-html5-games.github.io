@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Word Surge — playable game</title>
+<style>
+  html,body{margin:0;height:100%;background:#eafaf3;color:#143b38;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column}
+  .hud{display:flex;justify-content:center;gap:20px;padding:8px 10px;font-size:.86rem;color:#4f7a74;background:#fff;border-bottom:2px solid #c8ebde;font-family:ui-monospace,Consolas,monospace}
+  .hud b{color:#143b38}
+  .hud .lost{color:#c24b3f}
+  #field{flex:1;position:relative;overflow:hidden;background:linear-gradient(180deg,#d9f6ec 0%,#f2fbf7 65%,#fff0ec 100%)}
+  .word{position:absolute;white-space:nowrap;font-weight:800;font-size:1.05rem;letter-spacing:.02em;background:#fff;border:2px solid #c8ebde;border-radius:999px;padding:3px 12px;color:#143b38;box-shadow:0 3px 0 rgba(15,118,110,.15);pointer-events:none;transition:border-color .1s, background .1s}
+  .word.hot{border-color:#ff6f61;background:#fff1ee}
+  .inputrow{display:flex;gap:8px;padding:8px 10px 4px;background:#fff;border-top:2px solid #c8ebde}
+  #type{flex:1;min-width:0;border:2px solid #c8ebde;border-radius:12px;padding:10px 12px;font-size:1rem;font-family:inherit;font-weight:700;color:#143b38;background:#f7fffb;outline:none;letter-spacing:.04em;-webkit-user-select:text;user-select:text}
+  #type:focus{border-color:#2ec4a6;box-shadow:0 0 0 3px rgba(46,196,166,.2)}
+  #startBtn{border:0;border-radius:12px;padding:0 18px;font-weight:800;font-size:.9rem;font-family:inherit;background:#ff6f61;color:#fff;cursor:pointer;box-shadow:0 4px 0 #d94f43}
+  #startBtn:active{transform:translateY(2px);box-shadow:0 2px 0 #d94f43}
+  .msg{min-height:22px;text-align:center;font-size:.82rem;font-weight:700;color:#4f7a74;padding:2px 10px 8px;background:#fff}
+  .msg.bad{color:#c24b3f}
+  .msg.ok{color:#0f766e}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hud"><span>Score <b id="score">0</b></span><span>Lives <b id="lives">3</b></span><span>Best <b id="best">0</b></span></div>
+  <div id="field" aria-label="Falling words play area"></div>
+  <div class="inputrow">
+    <input id="type" type="text" inputmode="text" placeholder="Type a falling word here…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the word you see">
+    <button type="button" id="startBtn">START</button>
+  </div>
+  <div class="msg" id="msg">Press START, then type each falling word before it reaches the bottom.</div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var WORDS = ['cat', 'dog', 'sun', 'run', 'map', 'cup', 'pen', 'box', 'tree', 'rain', 'star', 'moon', 'fire', 'wind', 'leaf', 'bird', 'fish', 'frog', 'cake', 'milk', 'book', 'door', 'hand', 'gold', 'blue', 'game', 'jump', 'kite', 'lamp', 'nest', 'open', 'park', 'quiz', 'ship', 'tent', 'wolf', 'apple', 'beach', 'cloud', 'dream', 'earth', 'flame', 'grape', 'house', 'lemon', 'light', 'music', 'ocean', 'plant', 'queen', 'river', 'smile', 'snake', 'stone', 'sugar', 'table', 'tiger', 'train', 'water', 'wheel', 'world', 'zebra', 'brush', 'clock', 'dance', 'olive', 'peach', 'robot', 'salad', 'spark', 'storm', 'toast', 'violet'];
+  var field = document.getElementById('field');
+  var input = document.getElementById('type');
+  var startBtn = document.getElementById('startBtn');
+  var msgEl = document.getElementById('msg');
+  var scoreEl = document.getElementById('score');
+  var livesEl = document.getElementById('lives');
+  var bestEl = document.getElementById('best');
+  var active = [];
+  var state = 'ready';
+  var score = 0, lives = 3, best = 0, elapsed = 0, spawnTimer = 0, last = 0, recent = [];
+
+  try { best = parseInt(window.localStorage.getItem('coralmint_surge_best') || '0', 10) || 0; } catch (e) { best = 0; }
+  bestEl.textContent = String(best);
+
+  function updateHud() {
+    scoreEl.textContent = String(score);
+    livesEl.textContent = String(Math.max(0, lives));
+    bestEl.textContent = String(best);
+  }
+  function clearWords() {
+    for (var i = 0; i < active.length; i++) {
+      if (active[i].el.parentNode) { active[i].el.parentNode.removeChild(active[i].el); }
+    }
+    active = [];
+  }
+  function startGame() {
+    clearWords();
+    score = 0; lives = 3; elapsed = 0; spawnTimer = 0.45; recent = [];
+    state = 'play';
+    updateHud();
+    msgEl.className = 'msg';
+    msgEl.textContent = 'Type a word and it bursts. Three words reaching the bottom ends the run.';
+    startBtn.textContent = 'RESTART';
+    input.value = '';
+    try { input.focus(); } catch (e) {}
+  }
+  function pickWord() {
+    var tries = 0;
+    var w;
+    do {
+      w = WORDS[Math.floor(Math.random() * WORDS.length)];
+      tries++;
+    } while (tries < 30 && (recent.indexOf(w) !== -1 || active.some(function (a) { return a.text === w; })));
+    recent.push(w);
+    if (recent.length > 12) { recent.shift(); }
+    return w;
+  }
+  function spawnWord() {
+    var text = pickWord();
+    var el = document.createElement('span');
+    el.className = 'word';
+    el.textContent = text;
+    var maxX = Math.max(8, field.clientWidth - text.length * 13 - 34);
+    var x = Math.random() * maxX;
+    var y = -30;
+    el.style.left = Math.round(x) + 'px';
+    el.style.top = y + 'px';
+    field.appendChild(el);
+    active.push({ el: el, text: text, x: x, y: y, speed: 22 + Math.min(44, elapsed * 0.95) });
+  }
+  function removeWord(i) {
+    var w = active[i];
+    if (w.el.parentNode) { w.el.parentNode.removeChild(w.el); }
+    active.splice(i, 1);
+  }
+  function loseLife() {
+    lives--;
+    updateHud();
+    if (lives <= 0) {
+      state = 'over';
+      clearWords();
+      if (score > best) { best = score; bestEl.textContent = String(best); try { window.localStorage.setItem('coralmint_surge_best', String(best)); } catch (e) {} }
+      msgEl.className = 'msg bad';
+      msgEl.textContent = 'Game over — score ' + score + '. Press START to type again.';
+      startBtn.textContent = 'START';
+    } else {
+      msgEl.className = 'msg bad';
+      msgEl.textContent = 'A word slipped past! ' + lives + ' lives left.';
+    }
+  }
+  function update(dt) {
+    if (state !== 'play') { return; }
+    elapsed += dt;
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnWord();
+      spawnTimer = Math.max(0.62, 1.35 - elapsed * 0.016) + Math.random() * 0.25;
+    }
+    var bottom = field.clientHeight - 28;
+    for (var i = active.length - 1; i >= 0; i--) {
+      var w = active[i];
+      w.y += w.speed * dt;
+      w.el.style.top = Math.round(w.y) + 'px';
+      if (w.y > bottom) {
+        removeWord(i);
+        loseLife();
+        if (state !== 'play') { return; }
+      }
+    }
+  }
+  function highlight() {
+    var val = input.value.trim().toLowerCase();
+    for (var i = 0; i < active.length; i++) {
+      if (val.length > 0 && active[i].text.indexOf(val) === 0) { active[i].el.classList.add('hot'); }
+      else { active[i].el.classList.remove('hot'); }
+    }
+  }
+  function onInput() {
+    if (state !== 'play') { highlight(); return; }
+    var val = input.value.trim().toLowerCase();
+    if (!val) { highlight(); return; }
+    var hit = -1;
+    for (var i = 0; i < active.length; i++) {
+      if (active[i].text === val) { hit = i; break; }
+    }
+    if (hit !== -1) {
+      var word = active[hit].text;
+      removeWord(hit);
+      score += word.length;
+      if (score > best) { best = score; bestEl.textContent = String(best); try { window.localStorage.setItem('coralmint_surge_best', String(best)); } catch (e) {} }
+      updateHud();
+      input.value = '';
+      msgEl.className = 'msg ok';
+      msgEl.textContent = 'Nice — "' + word + '" burst! +' + word.length + ' points.';
+    } else {
+      highlight();
+    }
+  }
+  function loop(ts) {
+    if (!last) { last = ts; }
+    var dt = Math.min(0.033, (ts - last) / 1000);
+    last = ts;
+    update(dt);
+    window.requestAnimationFrame(loop);
+  }
+  input.addEventListener('input', onInput);
+  input.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); if (state !== 'play') { startGame(); } else { input.value = ''; highlight(); } }
+  });
+  input.addEventListener('pointerdown', function () { if (state === 'ready') { /* wait for START */ } });
+  startBtn.addEventListener('click', startGame);
+  window.addEventListener('resize', function () {
+    var maxH = field.clientHeight;
+    for (var i = 0; i < active.length; i++) {
+      if (active[i].y > maxH - 28) { removeWord(i); i--; }
+    }
+  });
+  updateHud();
+  window.requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

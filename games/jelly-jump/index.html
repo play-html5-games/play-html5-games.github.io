@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Jelly Jump — playable game</title>
+<style>
+  html,body{margin:0;height:100%;background:#eafaf3;overflow:hidden;font-family:"Segoe UI",system-ui,Arial,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column}
+  #stage{flex:1;position:relative;min-height:0}
+  canvas{width:100%;height:100%;display:block;touch-action:none}
+  #bar{display:flex;align-items:center;justify-content:center;gap:10px;padding:7px 8px 10px;flex-wrap:wrap;background:#eafaf3}
+  #bar button{border:2px solid #c8ebde;background:#fff;color:#143b38;border-radius:999px;padding:9px 22px;font-size:.9rem;font-weight:800;font-family:inherit;cursor:pointer;min-width:70px}
+  #bar button:active{background:#2ec4a6;color:#fff}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><canvas id="c"></canvas></div>
+  <div id="bar" aria-label="Jelly controls">
+    <button type="button" data-k="left" aria-label="Move left">◀</button>
+    <button type="button" data-k="right" aria-label="Move right">▶</button>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var cv = document.getElementById('c');
+  var ctx = cv.getContext('2d');
+  var W = 360, H = 520;
+  var view = { scale: 1, ox: 0, oy: 0, dpr: 1 };
+  var GRAVITY = 1500, JUMP_V = -660, MOVE = 280;
+  var blob, platforms, keys, scroll, score, best, state, message, last = 0, dragX = null, highest = 0;
+
+  try { best = parseInt(window.localStorage.getItem('coralmint_jelly_best') || '0', 10) || 0; } catch (e) { best = 0; }
+
+  function resize() {
+    var rect = cv.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.max(1, Math.round(rect.width * dpr));
+    cv.height = Math.max(1, Math.round(rect.height * dpr));
+    var s = Math.min(cv.width / W, cv.height / H);
+    view.scale = s; view.ox = (cv.width - W * s) / 2; view.oy = (cv.height - H * s) / 2; view.dpr = dpr;
+  }
+  function toLogical(clientX, clientY) {
+    var rect = cv.getBoundingClientRect();
+    var x = (clientX - rect.left) * view.dpr, y = (clientY - rect.top) * view.dpr;
+    return { x: (x - view.ox) / view.scale, y: (y - view.oy) / view.scale };
+  }
+  function makePlatform(x, y, rnd) {
+    var type = 'normal';
+    if (score > 14 && rnd < 0.2) { type = 'break'; }
+    else if (score > 8 && rnd < 0.38) { type = 'move'; }
+    return { x: x, y: y, w: 64, type: type, vx: type === 'move' ? (Math.random() < 0.5 ? -58 : 58) : 0 };
+  }
+  function newGame() {
+    blob = { x: W / 2, y: H - 120, vx: 0, vy: 0, r: 17 };
+    platforms = [{ x: W / 2 - 60, y: H - 70, w: 120, type: 'normal', vx: 0 }];
+    var y = H - 140;
+    var rand = Math.random;
+    while (y > -400) {
+      y -= 56 + rand() * 58;
+      platforms.push(makePlatform(16 + rand() * (W - 32 - 64), y, rand()));
+    }
+    scroll = 0; score = 0; highest = blob.y; state = 'ready';
+    message = 'Press Space, tap or use ◀ ▶ to start bouncing';
+    dragX = null;
+  }
+  function startIfNeeded() {
+    if (state === 'ready') { state = 'play'; message = ''; blob.vy = JUMP_V; }
+  }
+  function ensurePlatforms() {
+    var minY = 0, i;
+    for (i = 0; i < platforms.length; i++) { if (platforms[i].y < minY) { minY = platforms[i].y; } }
+    var prevY = minY;
+    while (prevY > -H) {
+      prevY -= 56 + Math.random() * 58;
+      platforms.push(makePlatform(16 + Math.random() * (W - 32 - 64), prevY, Math.random()));
+    }
+  }
+  function update(dt) {
+    var i, p;
+    if (state === 'ready') { return; }
+    if (state === 'over') { return; }
+    if (keys.left) { blob.vx -= MOVE * 8 * dt; }
+    if (keys.right) { blob.vx += MOVE * 8 * dt; }
+    if (dragX !== null) {
+      var diff = dragX - blob.x;
+      blob.vx += Math.max(-1, Math.min(1, diff / 40)) * MOVE * 10 * dt;
+    }
+    blob.vx *= Math.pow(0.9, dt * 60);
+    blob.vx = Math.max(-MOVE, Math.min(MOVE, blob.vx));
+    if (blob.x < blob.r) { blob.x = blob.r; blob.vx = Math.abs(blob.vx) * 0.5; }
+    if (blob.x > W - blob.r) { blob.x = W - blob.r; blob.vx = -Math.abs(blob.vx) * 0.5; }
+    var prevBottom = blob.y + blob.r;
+    blob.vy += GRAVITY * dt;
+    blob.y += blob.vy * dt;
+    for (i = 0; i < platforms.length; i++) {
+      p = platforms[i];
+      if (p.type === 'move') {
+        p.x += p.vx * dt;
+        if (p.x < 8) { p.x = 8; p.vx = Math.abs(p.vx); }
+        if (p.x + p.w > W - 8) { p.x = W - 8 - p.w; p.vx = -Math.abs(p.vx); }
+      }
+      if (blob.vy > 0 && prevBottom <= p.y && blob.y + blob.r >= p.y) {
+        if (blob.x + blob.r * 0.55 > p.x && blob.x - blob.r * 0.55 < p.x + p.w) {
+          if (p.type === 'break') {
+            platforms.splice(i, 1);
+            i--;
+          } else {
+            blob.y = p.y - blob.r;
+            blob.vy = JUMP_V;
+          }
+        }
+      }
+    }
+    if (blob.y < H * 0.42) {
+      var shift = H * 0.42 - blob.y;
+      scroll += shift;
+      blob.y += shift;
+      for (i = 0; i < platforms.length; i++) { platforms[i].y += shift; }
+    }
+    for (i = platforms.length - 1; i >= 0; i--) {
+      if (platforms[i].y > H + 40) { platforms.splice(i, 1); }
+    }
+    ensurePlatforms();
+    score = Math.floor(scroll / 10);
+    if (score > best) { best = score; try { window.localStorage.setItem('coralmint_jelly_best', String(best)); } catch (e) {} }
+    if (blob.y - blob.r > H + 10) {
+      state = 'over';
+      message = 'Fell off the screen — height ' + score + '. Tap or press Space to bounce again.';
+    }
+  }
+  function drawPlatform(p) {
+    if (p.type === 'normal') {
+      ctx.fillStyle = '#2ec4a6';
+      ctx.beginPath();
+      if (ctx.roundRect) { ctx.roundRect(p.x, p.y, p.w, 12, 6); } else { ctx.rect(p.x, p.y, p.w, 12); }
+      ctx.fill();
+    } else if (p.type === 'move') {
+      ctx.fillStyle = '#ffb347';
+      ctx.beginPath();
+      if (ctx.roundRect) { ctx.roundRect(p.x, p.y, p.w, 12, 6); } else { ctx.rect(p.x, p.y, p.w, 12); }
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = '#ff6f61'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+      ctx.strokeRect(p.x, p.y, p.w, 12);
+      ctx.setLineDash([]);
+    }
+  }
+  function draw() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#eafaf3'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(view.scale, 0, 0, view.scale, view.ox, view.oy);
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#d9f6ec'); g.addColorStop(1, '#fff0ec');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    var cy = (scroll * 0.35) % 140;
+    for (var i = 0; i < 6; i++) {
+      var yy = ((i * 140 + cy) % (H + 140)) - 70;
+      ctx.beginPath(); ctx.arc(50 + (i % 3) * 120, yy, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(78 + (i % 3) * 120, yy + 8, 20, 0, Math.PI * 2); ctx.fill();
+    }
+    for (i = 0; i < platforms.length; i++) { drawPlatform(platforms[i]); }
+    ctx.save();
+    ctx.translate(blob.x, blob.y);
+    var stretch = Math.max(-0.18, Math.min(0.18, blob.vy / 3600));
+    ctx.scale(1 - stretch, 1 + stretch);
+    ctx.fillStyle = '#ff6f61'; ctx.shadowColor = '#ff6f61'; ctx.shadowBlur = 14;
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(-blob.r, -blob.r, blob.r * 2, blob.r * 2, 12); } else { ctx.rect(-blob.r, -blob.r, blob.r * 2, blob.r * 2); }
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(-6, -4, 4, 0, Math.PI * 2); ctx.arc(6, -4, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#143b38';
+    ctx.beginPath(); ctx.arc(-5, -3, 2, 0, Math.PI * 2); ctx.arc(7, -3, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#143b38'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 4, 5, 0.1, Math.PI - 0.1); ctx.stroke();
+    ctx.restore();
+    ctx.font = '700 15px ui-monospace, Consolas, monospace';
+    ctx.textAlign = 'left'; ctx.fillStyle = '#0f766e'; ctx.fillText('HEIGHT ' + score, 14, 26);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#c24b3f'; ctx.fillText('BEST ' + best, W - 14, 26);
+    if (message) {
+      ctx.textAlign = 'center';
+      ctx.font = '700 14px "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = '#143b38';
+      ctx.fillText(message, W / 2, H * 0.66);
+      if (state === 'ready') {
+        ctx.font = '600 12px "Segoe UI", Arial, sans-serif';
+        ctx.fillStyle = '#4f7a74';
+        ctx.fillText('Orange platforms slide. Dashed ones crumble.', W / 2, H * 0.66 + 22);
+      }
+    }
+  }
+  function loop(ts) {
+    if (!last) { last = ts; }
+    var dt = Math.min(0.033, (ts - last) / 1000);
+    last = ts;
+    update(dt); draw();
+    window.requestAnimationFrame(loop);
+  }
+  function action() {
+    if (state === 'over') { newGame(); state = 'play'; message = ''; blob.vy = JUMP_V; }
+    else { startIfNeeded(); }
+  }
+  document.getElementById('bar').addEventListener('pointerdown', function (ev) {
+    var t = ev.target;
+    if (!t || !t.getAttribute) { return; }
+    var k = t.getAttribute('data-k');
+    if (!k) { return; }
+    ev.preventDefault();
+    action();
+    keys[k] = true;
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (type) {
+    document.getElementById('bar').addEventListener(type, function (ev) {
+      var t = ev.target;
+      var k = t && t.getAttribute ? t.getAttribute('data-k') : null;
+      if (k) { keys[k] = false; }
+    });
+  });
+  cv.addEventListener('pointerdown', function (ev) { ev.preventDefault(); action(); dragX = toLogical(ev.clientX, ev.clientY).x; });
+  cv.addEventListener('pointermove', function (ev) { if (dragX !== null) { dragX = toLogical(ev.clientX, ev.clientY).x; } });
+  cv.addEventListener('pointerup', function () { dragX = null; });
+  cv.addEventListener('pointercancel', function () { dragX = null; });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') { ev.preventDefault(); keys.left = true; action(); }
+    if (ev.key === 'ArrowRight' || ev.key === 'd' || ev.key === 'D') { ev.preventDefault(); keys.right = true; action(); }
+    if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); if (!ev.repeat) { action(); } }
+  });
+  document.addEventListener('keyup', function (ev) {
+    if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') { keys.left = false; }
+    if (ev.key === 'ArrowRight' || ev.key === 'd' || ev.key === 'D') { keys.right = false; }
+  });
+  window.addEventListener('resize', resize);
+  keys = { left: false, right: false };
+  resize();
+  newGame();
+  window.requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

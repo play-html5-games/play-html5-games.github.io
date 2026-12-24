@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Five Letter Hunt — playable game</title>
+<style>
+  html,body{margin:0;height:100%;background:#eafaf3;color:#143b38;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;box-sizing:border-box;overflow:auto}
+  .head{text-align:center}
+  .head h1{margin:0 0 2px;font-size:1.12rem;color:#0f766e}
+  .head p{margin:0;font-size:.74rem;color:#4f7a74}
+  .stats{display:flex;gap:16px;font-size:.82rem;color:#4f7a74}
+  .stats b{color:#143b38}
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(6,1fr);gap:5px;width:min(78vw,300px);aspect-ratio:5/6}
+  .tile{display:flex;align-items:center;justify-content:center;border-radius:8px;background:#fff;border:2px solid #c8ebde;font-weight:800;font-size:clamp(1.1rem,5vw,1.5rem);text-transform:uppercase;color:#143b38;transition:background .15s, border-color .15s, color .15s}
+  .tile.filled{border-color:#2ec4a6}
+  .tile.correct{background:#2ec4a6;border-color:#2ec4a6;color:#fff}
+  .tile.present{background:#ffb347;border-color:#ffb347;color:#3b2500}
+  .tile.absent{background:#e3ece8;border-color:#d3e2dc;color:#8aa9a1}
+  .rowshake{animation:shake .3s}
+  @keyframes shake{0%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}100%{transform:translateX(0)}}
+  .msg{min-height:20px;font-size:.82rem;font-weight:700;color:#4f7a74;text-align:center;max-width:94vw}
+  .msg.ok{color:#0f766e}
+  .msg.bad{color:#c24b3f}
+  .keys{display:flex;flex-direction:column;gap:5px;width:min(94vw,440px)}
+  .krow{display:flex;gap:4px;justify-content:center}
+  .keys button{border:0;border-radius:7px;background:#fff;border:2px solid #c8ebde;color:#143b38;font-weight:800;font-size:.82rem;padding:9px 0;cursor:pointer;font-family:inherit;flex:1;text-transform:uppercase;max-width:38px}
+  .keys button.wide{max-width:58px;font-size:.68rem}
+  .keys button.correct{background:#2ec4a6;color:#fff;border-color:#2ec4a6}
+  .keys button.present{background:#ffb347;color:#3b2500;border-color:#ffb347}
+  .keys button.absent{background:#e3ece8;color:#9bb5ae;border-color:#d3e2dc}
+  .keys button:active{transform:translateY(1px)}
+  #newBtn{border:0;border-radius:999px;padding:8px 20px;font-weight:800;font-size:.82rem;background:#ff6f61;color:#fff;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 #d94f43}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="head">
+    <h1>Five Letter Hunt</h1>
+    <p>Guess the five-letter word in six tries. Teal = right spot, amber = wrong spot.</p>
+  </div>
+  <div class="stats"><span>Streak <b id="streak">0</b></span><span>Best <b id="best">0</b></span></div>
+  <div class="grid" id="grid" aria-label="Word grid"></div>
+  <div class="msg" id="msg">Type a five-letter word and press Enter.</div>
+  <div class="keys" id="keys"></div>
+  <button type="button" id="newBtn">New word</button>
+</div>
+<script>
+(function () {
+  'use strict';
+  var ANSWERS = 'apple beach bread chair cloud dance dream earth flute grape heart house lemon light mango music night ocean olive paint peach piano plant queen river robot salad smile snake spark stone storm sugar table tiger toast train water wheel world'.split(' ');
+  var EXTRA = 'about above actor admit adopt adult after again agent agree ahead alarm album alert alike alive allow alone along alter among anger angle angry apart arena argue arise array aside asset audio audit avoid award aware badge basic basin basis batch begin being below bench birth black blade blame blank blast blend blind block blood board boost bound brain brand brave break breed brief bring broad brown brush build bunch burst cabin cable camel candy cargo carry catch cause chain chalk charm chase cheap check chess chest chief child civil claim clash class clean clear click cliff climb clock close cloth coach coast could count court cover craft crane crash cream crime cross crowd crown curve cycle daily dairy depth dirty doubt draft drama drank drawn dress drift drink drive eagle early eight elbow empty enemy enjoy enter entry equal error essay event every exact exist extra faith false fancy fault fence fever fiber field fight final first flame flash fleet flesh float flood floor flour fluid focus force forth forty forum found frame frank fraud fresh front fruit funny giant given glass globe glory grace grade grain grand grant grass grave great green greet gross group grown guard guess guest guide happy harsh haste hatch heavy hedge hello hence hobby honey honor horse hotel human humor hurry ideal image index inner input irony issue ivory jelly jewel joint judge juice knife knock label labor large laser later laugh layer learn lease least leave legal level local lodge logic loose lunch magic major maker march match maybe mayor medal media merge merit metal meter midst might minor minus mixed model money month moral motor mouse mouth movie naked nerve never newly noble noise north novel nurse occur offer often onion order other ought outer owner panel paper party pasta patch pause peace phase phone photo piece pilot pitch place plain plane plate plaza point porch pound power press price pride prime print prior prize proof proud prove pulse punch pupil purse quick quiet quite radar radio raise rally ranch range rapid ratio reach react ready realm rebel refer reign relax reply rider ridge rifle right rigid rival roast rough round route royal rural sadly saint sauce scale scene scope score scout scrap sense serve seven shade shake shall shame shape share sharp sheep sheet shelf shell shift shine shirt shock shoot shore short shown sight since skill skirt slave sleep slice slide slope small smart smell smoke snack solar solid solve sorry sound south space spare speak speed spend spent spice spine split spoke sport spray squad staff stage stain stair stake stamp stand stare start state steak steam steel steep steer stick stiff still stock store story stove strip stuck study stuff style suite super sweet swing sword taste teach teeth thank theme there thick thing think third those three throw thumb tight tired title today topic total touch tough tower trace track trade trail treat trend trial trick truck truly trust truth twice under union unite unity until upper upset urban usage usual valid value video villa virus visit vital voice waste watch wheat while white whole woman worry worse worst worth would wound write wrong youth'.split(' ');
+  var VALID = {};
+  ANSWERS.forEach(function (w) { VALID[w] = true; });
+  EXTRA.forEach(function (w) { VALID[w] = true; });
+  var grid = document.getElementById('grid');
+  var keysEl = document.getElementById('keys');
+  var msgEl = document.getElementById('msg');
+  var streakEl = document.getElementById('streak');
+  var bestEl = document.getElementById('best');
+  var answer = '', row = 0, current = [], keyStates = {}, state = 'play';
+  var streak = 0, best = 0;
+  var ROWS = 6, COLS = 5;
+
+  try { best = parseInt(window.localStorage.getItem('coralmint_hunt_best') || '0', 10) || 0; } catch (e) { best = 0; }
+  bestEl.textContent = String(best);
+
+  function buildGrid() {
+    var html = '';
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        html += '<div class="tile" data-r="' + r + '" data-c="' + c + '"></div>';
+      }
+    }
+    grid.innerHTML = html;
+  }
+  function buildKeys() {
+    var rows = ['qwertyuiop', 'asdfghjkl', 'enterzxcvbnmback'];
+    var html = '';
+    for (var i = 0; i < rows.length; i++) {
+      html += '<div class="krow">';
+      for (var j = 0; j < rows[i].length; j++) {
+        var ch = rows[i].charAt(j);
+        if (ch === 'e' && rows[i].charAt(j + 1) === 'n' && rows[i].charAt(j + 2) === 't') {
+          html += '<button type="button" class="wide" data-key="Enter">Enter</button>';
+          j += 4;
+        } else if (ch === 'b' && rows[i].charAt(j + 1) === 'a' && rows[i].slice(j) === 'back') {
+          html += '<button type="button" class="wide" data-key="Backspace">Del</button>';
+          break;
+        } else {
+          html += '<button type="button" data-key="' + ch + '">' + ch + '</button>';
+        }
+      }
+      html += '</div>';
+    }
+    keysEl.innerHTML = html;
+  }
+  function tileAt(r, c) { return grid.querySelector('.tile[data-r="' + r + '"][data-c="' + c + '"]'); }
+  function loadNew() {
+    var pool = ANSWERS.filter(function (w) { return w !== answer; });
+    answer = pool[Math.floor(Math.random() * pool.length)];
+    row = 0; current = []; keyStates = {}; state = 'play';
+    buildGrid();
+    var btns = keysEl.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) { btns[i].className = btns[i].getAttribute('data-key').length > 1 ? 'wide' : ''; }
+    msgEl.className = 'msg';
+    msgEl.textContent = 'Type a five-letter word and press Enter.';
+  }
+  function paintCurrent() {
+    for (var c = 0; c < COLS; c++) {
+      var t = tileAt(row, c);
+      if (!t) { continue; }
+      t.textContent = current[c] || '';
+      t.className = 'tile' + (current[c] ? ' filled' : '');
+    }
+  }
+  function addChar(ch) {
+    if (state !== 'play' || current.length >= COLS) { return; }
+    current.push(ch);
+    paintCurrent();
+  }
+  function delChar() {
+    if (state !== 'play' || !current.length) { return; }
+    current.pop();
+    paintCurrent();
+  }
+  function paintKey(ch, status) {
+    var order = { absent: 1, present: 2, correct: 3 };
+    if (keyStates[ch] && order[keyStates[ch]] >= order[status]) { return; }
+    keyStates[ch] = status;
+    var btn = keysEl.querySelector('[data-key="' + ch + '"]');
+    if (btn) { btn.className = status; }
+  }
+  function evaluate(guess) {
+    var res = ['absent', 'absent', 'absent', 'absent', 'absent'];
+    var counts = {};
+    var i;
+    for (i = 0; i < COLS; i++) {
+      if (guess[i] === answer[i]) { res[i] = 'correct'; }
+      else { counts[answer[i]] = (counts[answer[i]] || 0) + 1; }
+    }
+    for (i = 0; i < COLS; i++) {
+      if (res[i] === 'correct') { continue; }
+      var ch = guess[i];
+      if (counts[ch] > 0) { res[i] = 'present'; counts[ch]--; }
+    }
+    return res;
+  }
+  function submit() {
+    if (state !== 'play') { return; }
+    if (current.length < COLS) {
+      msgEl.className = 'msg bad';
+      msgEl.textContent = 'Need five letters.';
+      return;
+    }
+    var guess = current.join('');
+    if (!VALID[guess]) {
+      msgEl.className = 'msg bad';
+      msgEl.textContent = '"' + guess.toUpperCase() + '" is not in the word list — try another word.';
+      var r = grid.querySelectorAll('.tile[data-r="' + row + '"]');
+      for (var i = 0; i < r.length; i++) { r[i].classList.add('rowshake'); }
+      setTimeout(function () {
+        for (var k = 0; k < r.length; k++) { r[k].classList.remove('rowshake'); }
+      }, 320);
+      return;
+    }
+    var res = evaluate(guess);
+    for (var c = 0; c < COLS; c++) {
+      var t = tileAt(row, c);
+      if (t) { t.textContent = guess[c]; t.className = 'tile ' + res[c]; }
+      paintKey(guess[c], res[c]);
+    }
+    row++;
+    current = [];
+    if (guess === answer) {
+      state = 'won';
+      streak++;
+      if (streak > best) { best = streak; try { window.localStorage.setItem('coralmint_hunt_best', String(best)); } catch (e) {} }
+      streakEl.textContent = String(streak);
+      bestEl.textContent = String(best);
+      msgEl.className = 'msg ok';
+      msgEl.textContent = 'Splendid! You found ' + answer.toUpperCase() + ' in ' + row + ' guess' + (row > 1 ? 'es' : '') + '. Press New word.';
+      return;
+    }
+    if (row >= ROWS) {
+      state = 'lost';
+      streak = 0;
+      streakEl.textContent = String(streak);
+      msgEl.className = 'msg bad';
+      msgEl.textContent = 'Out of guesses — the word was ' + answer.toUpperCase() + '. Press New word.';
+      return;
+    }
+    msgEl.className = 'msg';
+    msgEl.textContent = (ROWS - row) + ' guess' + (ROWS - row > 1 ? 'es' : '') + ' left.';
+  }
+  function press(key) {
+    if (key === 'Enter') { submit(); return; }
+    if (key === 'Backspace') { delChar(); return; }
+    if (key.length === 1 && /[a-z]/.test(key)) { addChar(key); }
+  }
+  keysEl.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.getAttribute) { return; }
+    var k = t.getAttribute('data-key');
+    if (k) { press(k === 'Enter' ? 'Enter' : (k === 'Backspace' ? 'Backspace' : k.toLowerCase())); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); press('Enter'); }
+    else if (ev.key === 'Backspace') { ev.preventDefault(); press('Backspace'); }
+    else if (ev.key.length === 1 && /[a-zA-Z]/.test(ev.key)) { press(ev.key.toLowerCase()); }
+  });
+  document.getElementById('newBtn').addEventListener('click', loadNew);
+
+  buildKeys();
+  loadNew();
+})();
+</script>
+</body>
+</html>

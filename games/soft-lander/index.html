@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Soft Lander — playable game</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b1420;overflow:hidden;font-family:"Segoe UI",system-ui,Arial,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column}
+  #stage{flex:1;position:relative;min-height:0}
+  canvas{width:100%;height:100%;display:block;touch-action:none}
+  #bar{display:flex;align-items:center;justify-content:center;gap:8px;padding:7px 8px 10px;flex-wrap:wrap;background:#0b1420}
+  #bar button{border:1px solid #2a4a5a;background:#153041;color:#e8fff9;border-radius:999px;padding:10px 18px;font-size:.88rem;font-weight:800;font-family:inherit;cursor:pointer;min-width:60px}
+  #bar button:active{background:#2ec4a6;color:#06231e}
+  #bar .thrust{background:#ff6f61;border-color:#ff6f61;color:#fff}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><canvas id="c"></canvas></div>
+  <div id="bar" aria-label="Lander controls">
+    <button type="button" data-k="left" aria-label="Rotate left">◀</button>
+    <button type="button" class="thrust" data-k="thrust">THRUST</button>
+    <button type="button" data-k="right" aria-label="Rotate right">▶</button>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var cv = document.getElementById('c');
+  var ctx = cv.getContext('2d');
+  var W = 480, H = 360;
+  var view = { scale: 1, ox: 0, oy: 0, dpr: 1 };
+  var GROUND = H - 34;
+  var GRAVITY = 56, THRUST = 148, ROT_SPEED = 2.5, FUEL_BURN = 15;
+  var PADS = [
+    [{ x: 330, w: 96 }],
+    [{ x: 90, w: 90 }, { x: 300, w: 80 }],
+    [{ x: 200, w: 70 }]
+  ];
+  var level = 0, lander, fuel, keys, state, message, last = 0, landingTimer = 0;
+  var stars = [];
+  for (var s = 0; s < 44; s++) { stars.push({ x: Math.random() * W, y: Math.random() * (GROUND - 10), r: Math.random() * 1.3 + 0.4 }); }
+
+  function resize() {
+    var rect = cv.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.max(1, Math.round(rect.width * dpr));
+    cv.height = Math.max(1, Math.round(rect.height * dpr));
+    var s2 = Math.min(cv.width / W, cv.height / H);
+    view.scale = s2; view.ox = (cv.width - W * s2) / 2; view.oy = (cv.height - H * s2) / 2; view.dpr = dpr;
+  }
+  function resetLevel() {
+    lander = { x: 80, y: 54, vx: 26, vy: 0, a: 0, landedOn: null };
+    fuel = 100;
+    state = 'ready';
+    landingTimer = 0;
+    message = 'Level ' + (level + 1) + ': press THRUST to begin your descent';
+  }
+  function newGame() { level = 0; resetLevel(); }
+  function padAt(x) {
+    var pads = PADS[level];
+    for (var i = 0; i < pads.length; i++) {
+      if (x >= pads[i].x && x <= pads[i].x + pads[i].w) { return pads[i]; }
+    }
+    return null;
+  }
+  function update(dt) {
+    if (landingTimer > 0) {
+      landingTimer -= dt;
+      if (landingTimer <= 0) {
+        if (level + 1 < PADS.length) { level++; resetLevel(); }
+        else { state = 'over'; message = 'All three pads reached! Tap or press THRUST to fly again.'; }
+      }
+      return;
+    }
+    if (state !== 'play') { return; }
+    var rot = 0;
+    if (keys.left) { rot -= 1; }
+    if (keys.right) { rot += 1; }
+    lander.a += rot * ROT_SPEED * dt;
+    if (keys.thrust && fuel > 0) {
+      fuel = Math.max(0, fuel - FUEL_BURN * dt);
+      lander.vx += Math.sin(lander.a) * THRUST * dt;
+      lander.vy -= Math.cos(lander.a) * THRUST * dt;
+    }
+    lander.vy += GRAVITY * dt;
+    lander.x += lander.vx * dt;
+    lander.y += lander.vy * dt;
+    if (lander.x < -10) { lander.x = W + 10; }
+    if (lander.x > W + 10) { lander.x = -10; }
+    if (lander.y < 10) { lander.y = 10; lander.vy = Math.max(0, lander.vy); }
+
+    var bottom = lander.y + 12;
+    if (bottom >= GROUND) {
+      lander.y = GROUND - 12;
+      var pad = padAt(lander.x);
+      var normA = Math.atan2(Math.sin(lander.a), Math.cos(lander.a));
+      var soft = Math.abs(lander.vy) < 34 && Math.abs(lander.vx) < 30 && Math.abs(normA) < 0.24;
+      if (pad && soft) {
+        state = 'landed';
+        message = 'Soft landing! ' + (level + 1 < PADS.length ? 'Next pad coming up…' : 'All pads reached!');
+        landingTimer = 1.4;
+      } else {
+        state = 'crashed';
+        message = pad ? 'Too fast or tilted — press THRUST to retry this pad.' : 'Missed the landing pad — press THRUST to retry.';
+      }
+    }
+  }
+  function drawLander() {
+    ctx.save();
+    ctx.translate(lander.x, lander.y);
+    ctx.rotate(lander.a);
+    if (keys.thrust && fuel > 0 && state === 'play') {
+      ctx.fillStyle = '#ffb347'; ctx.shadowColor = '#ffb347'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.moveTo(-5, 12); ctx.lineTo(0, 24 + Math.random() * 8); ctx.lineTo(5, 12); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#2ec4a6'; ctx.shadowColor = '#2ec4a6'; ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(0, -13); ctx.lineTo(10, 10); ctx.lineTo(-10, 10); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#0b1420';
+    ctx.fillRect(-4, -2, 8, 5);
+    ctx.strokeStyle = '#2ec4a6'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-10, 10); ctx.lineTo(-13, 14); ctx.moveTo(10, 10); ctx.lineTo(13, 14); ctx.stroke();
+    ctx.restore();
+  }
+  function draw() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#0b1420'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(view.scale, 0, 0, view.scale, view.ox, view.oy);
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#081220'); g.addColorStop(1, '#10283a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    var i;
+    for (i = 0; i < stars.length; i++) {
+      ctx.fillStyle = 'rgba(220,250,245,' + (0.3 + stars[i].r * 0.3) + ')';
+      ctx.beginPath(); ctx.arc(stars[i].x, stars[i].y, stars[i].r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#1c3b4d'; ctx.fillRect(0, GROUND, W, H - GROUND);
+    ctx.fillStyle = '#2ec4a6'; ctx.fillRect(0, GROUND, W, 2);
+    var pads = PADS[level];
+    for (i = 0; i < pads.length; i++) {
+      ctx.fillStyle = '#2ec4a6'; ctx.shadowColor = '#2ec4a6'; ctx.shadowBlur = 10;
+      ctx.fillRect(pads[i].x, GROUND - 5, pads[i].w, 5);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(46,196,166,.8)';
+      ctx.font = '700 11px ui-monospace, Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('PAD', pads[i].x + pads[i].w / 2, GROUND - 10);
+    }
+    if (state !== 'landed' || landingTimer > 0.6) { drawLander(); }
+    ctx.font = '700 13px ui-monospace, Consolas, monospace';
+    ctx.textAlign = 'left'; ctx.fillStyle = '#2ec4a6';
+    ctx.fillText('LV ' + (level + 1) + '/' + PADS.length, 12, 22);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#d8f5ec';
+    ctx.fillText('V-SPD ' + (lander.vy / 10).toFixed(1) + '  H-SPD ' + (Math.abs(lander.vx) / 10).toFixed(1) + '  ALT ' + Math.max(0, Math.round((GROUND - 12 - lander.y) / 10)), W / 2 + 20, 22);
+    ctx.textAlign = 'right'; ctx.fillStyle = fuel > 25 ? '#ffb347' : '#ff6f61';
+    ctx.fillText('FUEL ' + Math.round(fuel) + '%', W - 12, 22);
+    ctx.fillStyle = '#1c3b4d'; ctx.fillRect(12, 30, 120, 8);
+    ctx.fillStyle = fuel > 25 ? '#ffb347' : '#ff6f61';
+    ctx.fillRect(12, 30, 120 * fuel / 100, 8);
+    if (message) {
+      ctx.textAlign = 'center';
+      ctx.font = '700 14px "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = '#e8fff9';
+      ctx.fillText(message, W / 2, H - 10);
+    }
+  }
+  function loop(ts) {
+    if (!last) { last = ts; }
+    var dt = Math.min(0.033, (ts - last) / 1000);
+    last = ts;
+    update(dt); draw();
+    window.requestAnimationFrame(loop);
+  }
+  function startOrRetry() {
+    if (state === 'over') { newGame(); return; }
+    if (state === 'ready') { state = 'play'; message = ''; return; }
+    if (state === 'crashed') { resetLevel(); state = 'play'; message = ''; }
+  }
+  document.getElementById('bar').addEventListener('pointerdown', function (ev) {
+    var t = ev.target;
+    if (!t || !t.getAttribute) { return; }
+    var k = t.getAttribute('data-k');
+    if (!k) { return; }
+    ev.preventDefault();
+    if (state === 'over' || state === 'ready' || state === 'crashed') { startOrRetry(); if (state !== 'play') { return; } }
+    keys[k] = true;
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (type) {
+    document.getElementById('bar').addEventListener(type, function (ev) {
+      var t = ev.target;
+      var k = t && t.getAttribute ? t.getAttribute('data-k') : null;
+      if (k) { keys[k] = false; }
+    });
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') { ev.preventDefault(); keys.left = true; if (state === 'crashed') { startOrRetry(); } }
+    if (ev.key === 'ArrowRight' || ev.key === 'd' || ev.key === 'D') { ev.preventDefault(); keys.right = true; if (state === 'crashed') { startOrRetry(); } }
+    if (ev.key === 'ArrowUp' || ev.key === 'w' || ev.key === 'W' || ev.key === ' ' || ev.key === 'Enter') {
+      ev.preventDefault();
+      if (state === 'over' || state === 'ready' || state === 'crashed') { startOrRetry(); }
+      keys.thrust = true;
+    }
+  });
+  document.addEventListener('keyup', function (ev) {
+    if (ev.key === 'ArrowLeft' || ev.key === 'a' || ev.key === 'A') { keys.left = false; }
+    if (ev.key === 'ArrowRight' || ev.key === 'd' || ev.key === 'D') { keys.right = false; }
+    if (ev.key === 'ArrowUp' || ev.key === 'w' || ev.key === 'W' || ev.key === ' ' || ev.key === 'Enter') { keys.thrust = false; }
+  });
+  window.addEventListener('resize', resize);
+  keys = { left: false, right: false, thrust: false };
+  resize();
+  newGame();
+  window.requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

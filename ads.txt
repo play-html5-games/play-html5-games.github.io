@@ -1,0 +1,4 @@
+# ads.txt for CoralMint (play-html5-games.github.io)
+# AdSense review in progress: no advertising scripts are loaded on this site yet.
+# After AdSense approval, replace this file with the single line below using your real publisher ID:
+# google.com, pub-<PUBLISHER_ID>, DIRECT, f08c47fec0942fa0

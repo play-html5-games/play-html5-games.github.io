@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Letter Hang — playable game</title>
+<style>
+  html,body{margin:0;height:100%;background:#eafaf3;color:#143b38;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px;box-sizing:border-box;overflow:auto}
+  .head{text-align:center}
+  .head h1{margin:0 0 2px;font-size:1.14rem;color:#0f766e}
+  .head p{margin:0;font-size:.76rem;color:#4f7a74}
+  .stats{display:flex;gap:16px;font-size:.84rem;color:#4f7a74}
+  .stats b{color:#143b38}
+  .lives{font-size:1rem;letter-spacing:2px}
+  .hint{font-size:.88rem;font-weight:700;color:#0f766e;background:#d9f6ec;border-radius:999px;padding:7px 15px;text-align:center;max-width:94vw}
+  .word{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+  .letter{width:34px;height:44px;border-radius:10px;background:#fff;border:2px solid #c8ebde;display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:800;text-transform:uppercase;color:#143b38}
+  .letter.space{background:transparent;border:0;width:14px}
+  .letter.miss{background:#ffe9e5;border-color:#ffb3aa;color:#c24b3f}
+  .missed{font-size:.8rem;color:#4f7a74;min-height:18px}
+  .keys{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;width:min(94vw,420px)}
+  .keys button{border:0;border-radius:9px;background:#fff;border:2px solid #c8ebde;color:#143b38;font-weight:800;font-size:.9rem;padding:9px 0;cursor:pointer;font-family:inherit;text-transform:uppercase}
+  .keys button:active{background:#d9f6ec}
+  .keys button.right{background:#2ec4a6;color:#fff;border-color:#2ec4a6}
+  .keys button.wrong{background:#f1e3e0;color:#b9a7a3;border-color:#e6d9d6}
+  .msg{min-height:20px;font-size:.84rem;font-weight:700;color:#4f7a74;text-align:center;max-width:94vw}
+  .msg.ok{color:#0f766e}
+  .msg.bad{color:#c24b3f}
+  #next{border:0;border-radius:999px;padding:9px 20px;font-weight:800;font-size:.84rem;background:#ff6f61;color:#fff;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 #d94f43}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="head">
+    <h1>Letter Hang</h1>
+    <p>Guess the hidden word one letter at a time. Six wrong letters and the round is over.</p>
+  </div>
+  <div class="stats"><span>Solved <b id="solved">0</b></span><span>Round <b id="round">1</b></span><span>Lives <b id="lives" class="lives">●●●●●●</b></span></div>
+  <div class="hint" id="hint">Hint: —</div>
+  <div class="word" id="word" aria-label="Hidden word"></div>
+  <div class="missed" id="missed">Wrong letters: none</div>
+  <div class="keys" id="keys" aria-label="Letter keyboard"></div>
+  <div class="msg" id="msg">Pick a letter to begin.</div>
+  <button type="button" id="next">Next word</button>
+</div>
+<script>
+(function () {
+  'use strict';
+  var WORDS = [
+    ['butterfly', 'An insect with large colourful wings.'],
+    ['volcano', 'A mountain with a vent that can erupt.'],
+    ['pyramid', 'A huge triangular stone structure in Egypt.'],
+    ['dolphin', 'An intelligent sea mammal that clicks and leaps.'],
+    ['compass', 'A tool whose needle points north.'],
+    ['lantern', 'A portable light protected by a glass case.'],
+    ['penguin', 'A black-and-white bird that swims instead of flying.'],
+    ['bicycle', 'A two-wheeled machine you pedal.'],
+    ['library', 'A quiet building full of books to borrow.'],
+    ['rainbow', 'A coloured arc that appears after rain.'],
+    ['diamond', 'The hardest natural gemstone, often sparkling.'],
+    ['octopus', 'A sea creature with eight arms.'],
+    ['blanket', 'A warm cover for a bed or sofa.'],
+    ['coconut', 'A hard-shelled tropical fruit with milk inside.'],
+    ['harvest', 'The season or act of gathering crops.'],
+    ['journey', 'A long trip from one place to another.'],
+    ['mountain', 'A very tall landform with steep sides.'],
+    ['notebook', 'A book of blank pages for writing.'],
+    ['umbrella', 'A folding canopy you hold over your head in rain.'],
+    ['whistle', 'A small device that makes a sharp sound when blown.'],
+    ['biscuit', 'A small crisp baked snack.'],
+    ['captain', 'The person in charge of a ship or team.'],
+    ['eclipse', 'When one heavenly body hides another.'],
+    ['feather', 'A light part of a bird used for flight.'],
+    ['glacier', 'A slow-moving river of ice.'],
+    ['horizon', 'The line where the sky seems to meet the land.'],
+    ['kettle', 'A pot used to boil water.'],
+    ['lobster', 'A sea creature with large claws.'],
+    ['mermaid', 'A mythical sea creature, half human and half fish.'],
+    ['puzzle', 'A game or problem that needs solving.'],
+    ['squirrel', 'A bushy-tailed animal that buries nuts.'],
+    ['treasure', 'Valuable items hidden away, often on pirate maps.'],
+    ['village', 'A small community in the countryside.'],
+    ['wonder', 'The feeling of being amazed by something.'],
+    ['yoghurt', 'A creamy food made from fermented milk.']
+  ];
+  var pool = [], current = null, guessed = {}, wrongLetters = [], solved = 0, round = 1, lives = 6, state = 'play';
+  var ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('');
+  var wordEl = document.getElementById('word');
+  var keysEl = document.getElementById('keys');
+  var hintEl = document.getElementById('hint');
+  var livesEl = document.getElementById('lives');
+  var missedEl = document.getElementById('missed');
+  var msgEl = document.getElementById('msg');
+  var solvedEl = document.getElementById('solved');
+  var roundEl = document.getElementById('round');
+  var autoTimer = null;
+
+  function buildKeys() {
+    var html = '';
+    for (var i = 0; i < ALPHABET.length; i++) {
+      html += '<button type="button" data-l="' + ALPHABET[i] + '" aria-label="Letter ' + ALPHABET[i] + '">' + ALPHABET[i] + '</button>';
+    }
+    keysEl.innerHTML = html;
+  }
+  function refillPool() {
+    pool = WORDS.slice();
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+    }
+  }
+  function nextWord() {
+    if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+    if (!pool.length) { refillPool(); }
+    var item = pool.pop();
+    current = { word: item[0].toLowerCase(), hint: item[1] };
+    guessed = {}; wrongLetters = []; lives = 6; state = 'play';
+    hintEl.textContent = 'Hint: ' + current.hint;
+    msgEl.className = 'msg';
+    msgEl.textContent = 'Pick a letter to begin.';
+    render();
+  }
+  function render() {
+    var i, html = '', word = current.word;
+    for (i = 0; i < word.length; i++) {
+      if (word[i] === ' ') { html += '<div class="letter space"></div>'; continue; }
+      var show = guessed[word[i]] || state === 'lost';
+      var cls = 'letter' + (state === 'lost' && !guessed[word[i]] ? ' miss' : '');
+      html += '<div class="' + cls + '">' + (show ? word[i] : '·') + '</div>';
+    }
+    wordEl.innerHTML = html;
+    var btns = keysEl.querySelectorAll('button');
+    for (i = 0; i < btns.length; i++) {
+      var l = btns[i].getAttribute('data-l');
+      btns[i].className = '';
+      if (guessed[l]) { btns[i].className = word.indexOf(l) !== -1 ? 'right' : 'wrong'; }
+    }
+    var hearts = '';
+    for (i = 0; i < 6; i++) { hearts += i < lives ? '●' : '○'; }
+    livesEl.textContent = hearts;
+    missedEl.textContent = 'Wrong letters: ' + (wrongLetters.length ? wrongLetters.join(', ') : 'none');
+    solvedEl.textContent = String(solved);
+    roundEl.textContent = String(round);
+  }
+  function guess(l) {
+    if (state !== 'play' || guessed[l]) { return; }
+    guessed[l] = true;
+    if (current.word.indexOf(l) !== -1) {
+      var allFound = true;
+      for (var i = 0; i < current.word.length; i++) {
+        var ch = current.word[i];
+        if (ch !== ' ' && !guessed[ch]) { allFound = false; break; }
+      }
+      if (allFound) {
+        state = 'won';
+        solved++;
+        msgEl.className = 'msg ok';
+        msgEl.textContent = 'Solved! The word was ' + current.word.toUpperCase() + '. Next word coming…';
+        render();
+        autoTimer = setTimeout(function () { round++; nextWord(); }, 1500);
+        return;
+      }
+      msgEl.className = 'msg';
+      msgEl.textContent = 'Good guess — ' + l.toUpperCase() + ' is in the word.';
+    } else {
+      wrongLetters.push(l.toUpperCase());
+      lives--;
+      if (lives <= 0) {
+        state = 'lost';
+        msgEl.className = 'msg bad';
+        msgEl.textContent = 'Out of lives! The word was ' + current.word.toUpperCase() + '. Next word coming…';
+        render();
+        autoTimer = setTimeout(function () { round++; nextWord(); }, 2000);
+        return;
+      }
+      msgEl.className = 'msg bad';
+      msgEl.textContent = 'No ' + l.toUpperCase() + ' in this word. ' + lives + ' lives left.';
+    }
+    render();
+  }
+  keysEl.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (t && t.getAttribute && t.getAttribute('data-l')) { guess(t.getAttribute('data-l')); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key.length === 1 && /[a-zA-Z]/.test(ev.key)) { guess(ev.key.toLowerCase()); }
+  });
+  document.getElementById('next').addEventListener('click', function () { round++; nextWord(); });
+
+  buildKeys();
+  refillPool();
+  nextWord();
+})();
+</script>
+</body>
+</html>

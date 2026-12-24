@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /games/
+
+Sitemap: https://play-html5-games.github.io/sitemap.xml

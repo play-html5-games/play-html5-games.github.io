@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bubble Tilt — playable game</title>
+<style>
+  html,body{margin:0;height:100%;background:#eafaf3;overflow:hidden;font-family:"Segoe UI",system-ui,Arial,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column}
+  #stage{flex:1;position:relative;min-height:0}
+  canvas{width:100%;height:100%;display:block;touch-action:none}
+  #bar{display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 8px 10px;flex-wrap:wrap;background:#eafaf3}
+  #bar button{border:2px solid #c8ebde;background:#fff;color:#143b38;border-radius:12px;padding:10px 16px;font-size:.95rem;font-weight:800;font-family:inherit;cursor:pointer;min-width:50px}
+  #bar button:active{background:#2ec4a6;color:#fff}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><canvas id="c"></canvas></div>
+  <div id="bar" aria-label="Tilt controls">
+    <button type="button" data-k="left" aria-label="Tilt left">◀</button>
+    <button type="button" data-k="up" aria-label="Tilt up">▲</button>
+    <button type="button" data-k="down" aria-label="Tilt down">▼</button>
+    <button type="button" data-k="right" aria-label="Tilt right">▶</button>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var cv = document.getElementById('c');
+  var ctx = cv.getContext('2d');
+  var W = 420, H = 420, N = 9, CELL = 40, OX = 30, OY = 30;
+  var view = { scale: 1, ox: 0, oy: 0, dpr: 1 };
+  var MAZES = [
+    ['#########', '#S..#...#', '###.#.#.#', '#...#H#.#', '#.#####.#', '#.#.H...#', '#.###.#.#', '#.....#G#', '#########'],
+    ['#########', '#S#.H...#', '#.#####H#', '#.....#.#', '#####.#.#', '#.H.#...#', '#.#####.#', '#......G#', '#########'],
+    ['#########', '#S..#.H.#', '###.###H#', '#.#.#...#', '#.#.#H###', '#.#.#...#', '#.#.###.#', '#......G#', '#########']
+  ];
+  var ACC = 560, FRICTION = 1.15, MAXV = 215, BALL_R = 10;
+  var level = 0, grid = [], ball = null, keys = {}, state, message, last = 0, clearTimer = 0;
+  var startPos = null, goalPos = null, holes = [];
+
+  function resize() {
+    var rect = cv.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.max(1, Math.round(rect.width * dpr));
+    cv.height = Math.max(1, Math.round(rect.height * dpr));
+    var s = Math.min(cv.width / W, cv.height / H);
+    view.scale = s; view.ox = (cv.width - W * s) / 2; view.oy = (cv.height - H * s) / 2; view.dpr = dpr;
+  }
+  function cellCenter(r, c) { return { x: OX + c * CELL + CELL / 2, y: OY + r * CELL + CELL / 2 }; }
+  function loadLevel(idx) {
+    level = idx;
+    grid = MAZES[level].map(function (row) { return row.split(''); });
+    holes = [];
+    var r, c;
+    for (r = 0; r < N; r++) {
+      for (c = 0; c < N; c++) {
+        if (grid[r][c] === 'S') { startPos = cellCenter(r, c); }
+        if (grid[r][c] === 'G') { goalPos = cellCenter(r, c); }
+        if (grid[r][c] === 'H') { holes.push(cellCenter(r, c)); }
+      }
+    }
+    resetBall();
+    state = 'play';
+    message = 'Tilt the board to roll the ball to the glowing goal. Avoid the dark holes.';
+  }
+  function resetBall() {
+    ball = { x: startPos.x, y: startPos.y, vx: 0, vy: 0 };
+  }
+  function newGame() { loadLevel(0); }
+  function isWall(r, c) {
+    if (r < 0 || c < 0 || r >= N || c >= N) { return true; }
+    return grid[r][c] === '#';
+  }
+  function collideRect(r, c) {
+    var rx = OX + c * CELL, ry = OY + r * CELL;
+    var nx = Math.max(rx, Math.min(ball.x, rx + CELL));
+    var ny = Math.max(ry, Math.min(ball.y, ry + CELL));
+    var dx = ball.x - nx, dy = ball.y - ny;
+    var dist = Math.hypot(dx, dy);
+    if (dist >= BALL_R) { return; }
+    if (dist < 0.001) {
+      var left = ball.x - rx, right = rx + CELL - ball.x, top = ball.y - ry, bottom = ry + CELL - ball.y;
+      var m = Math.min(left, right, top, bottom);
+      if (m === left) { ball.x = rx - BALL_R; ball.vx = -Math.abs(ball.vx) * 0.3; }
+      else if (m === right) { ball.x = rx + CELL + BALL_R; ball.vx = Math.abs(ball.vx) * 0.3; }
+      else if (m === top) { ball.y = ry - BALL_R; ball.vy = -Math.abs(ball.vy) * 0.3; }
+      else { ball.y = ry + CELL + BALL_R; ball.vy = Math.abs(ball.vy) * 0.3; }
+      return;
+    }
+    var ux = dx / dist, uy = dy / dist;
+    ball.x = nx + ux * BALL_R;
+    ball.y = ny + uy * BALL_R;
+    var dot = ball.vx * ux + ball.vy * uy;
+    if (dot < 0) {
+      ball.vx = (ball.vx - 2 * dot * ux) * 0.3;
+      ball.vy = (ball.vy - 2 * dot * uy) * 0.3;
+    }
+  }
+  function update(dt) {
+    if (clearTimer > 0) {
+      clearTimer -= dt;
+      if (clearTimer <= 0) {
+        if (level + 1 < MAZES.length) { loadLevel(level + 1); }
+        else { state = 'finished'; message = 'All three mazes complete! Tap or press Space to play again.'; }
+      }
+      return;
+    }
+    if (state !== 'play') { return; }
+    var ax = 0, ay = 0;
+    if (keys.left) { ax -= ACC; }
+    if (keys.right) { ax += ACC; }
+    if (keys.up) { ay -= ACC; }
+    if (keys.down) { ay += ACC; }
+    ball.vx += ax * dt; ball.vy += ay * dt;
+    var f = Math.max(0, 1 - FRICTION * dt);
+    ball.vx *= f; ball.vy *= f;
+    var sp = Math.hypot(ball.vx, ball.vy);
+    if (sp > MAXV) { ball.vx = ball.vx / sp * MAXV; ball.vy = ball.vy / sp * MAXV; }
+    ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+    var pass, r, c, br, bc;
+    for (pass = 0; pass < 2; pass++) {
+      br = Math.floor((ball.y - OY) / CELL);
+      bc = Math.floor((ball.x - OX) / CELL);
+      for (r = br - 1; r <= br + 1; r++) {
+        for (c = bc - 1; c <= bc + 1; c++) {
+          if (isWall(r, c)) { collideRect(r, c); }
+        }
+      }
+    }
+    var i;
+    for (i = 0; i < holes.length; i++) {
+      if (Math.hypot(ball.x - holes[i].x, ball.y - holes[i].y) < 15) {
+        resetBall();
+        message = 'Fell in a hole! Back to the start of this maze.';
+        return;
+      }
+    }
+    if (Math.hypot(ball.x - goalPos.x, ball.y - goalPos.y) < 15) {
+      state = 'cleared';
+      clearTimer = 1.2;
+      message = level + 1 < MAZES.length ? 'Maze cleared! Next maze incoming…' : 'Final maze cleared!';
+    }
+  }
+  function draw() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#eafaf3'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(view.scale, 0, 0, view.scale, view.ox, view.oy);
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#e3f9f1'); g.addColorStop(1, '#fff0ec');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    var r, c, i;
+    for (r = 0; r < N; r++) {
+      for (c = 0; c < N; c++) {
+        var x = OX + c * CELL, y = OY + r * CELL;
+        if (grid[r][c] === '#') {
+          ctx.fillStyle = '#0f766e';
+          ctx.beginPath();
+          if (ctx.roundRect) { ctx.roundRect(x + 1.5, y + 1.5, CELL - 3, CELL - 3, 8); } else { ctx.rect(x + 1.5, y + 1.5, CELL - 3, CELL - 3); }
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.14)';
+          ctx.fillRect(x + 5, y + 4, CELL - 10, 4);
+        } else {
+          ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(255,255,255,.75)' : 'rgba(223,245,236,.75)';
+          ctx.fillRect(x, y, CELL, CELL);
+        }
+      }
+    }
+    for (i = 0; i < holes.length; i++) {
+      var h = holes[i];
+      ctx.fillStyle = '#143b38';
+      ctx.beginPath(); ctx.arc(h.x, h.y, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(h.x, h.y, 8, 0, Math.PI * 2); ctx.stroke();
+    }
+    var pulse = 1 + Math.sin(performance.now() / 240) * 0.12;
+    ctx.strokeStyle = '#ff6f61'; ctx.lineWidth = 4; ctx.shadowColor = '#ff6f61'; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(goalPos.x, goalPos.y, 13 * pulse, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,111,97,.25)';
+    ctx.beginPath(); ctx.arc(goalPos.x, goalPos.y, 9 * pulse, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#2ec4a6'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(46,196,166,.6)';
+    ctx.beginPath(); ctx.arc(ball.x - 3, ball.y - 3, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '700 14px ui-monospace, Consolas, monospace';
+    ctx.textAlign = 'left'; ctx.fillStyle = '#0f766e';
+    ctx.fillText('MAZE ' + (level + 1) + '/' + MAZES.length, 12, 20);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#4f7a74';
+    ctx.fillText('Tilt with arrow keys or buttons', W - 12, 20);
+    if (message) {
+      ctx.textAlign = 'center';
+      ctx.font = '700 13px "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = '#143b38';
+      ctx.fillText(message, W / 2, H - 6);
+    }
+  }
+  function loop(ts) {
+    if (!last) { last = ts; }
+    var dt = Math.min(0.033, (ts - last) / 1000);
+    last = ts;
+    update(dt); draw();
+    window.requestAnimationFrame(loop);
+  }
+  document.getElementById('bar').addEventListener('pointerdown', function (ev) {
+    var t = ev.target;
+    if (!t || !t.getAttribute) { return; }
+    var k = t.getAttribute('data-k');
+    if (!k) { return; }
+    ev.preventDefault();
+    if (state === 'finished') { newGame(); return; }
+    keys[k] = true;
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (type) {
+    document.getElementById('bar').addEventListener(type, function (ev) {
+      var t = ev.target;
+      var k = t && t.getAttribute ? t.getAttribute('data-k') : null;
+      if (k) { keys[k] = false; }
+    });
+  });
+  document.addEventListener('keydown', function (ev) {
+    var map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down', A: 'left', D: 'right', W: 'up', S: 'down' };
+    if (map[ev.key]) { ev.preventDefault(); keys[map[ev.key]] = true; }
+    if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); if (state === 'finished') { newGame(); } }
+  });
+  document.addEventListener('keyup', function (ev) {
+    var map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down', A: 'left', D: 'right', W: 'up', S: 'down' };
+    if (map[ev.key]) { keys[map[ev.key]] = false; }
+  });
+  window.addEventListener('resize', resize);
+  keys = { left: false, right: false, up: false, down: false };
+  resize();
+  newGame();
+  window.requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
