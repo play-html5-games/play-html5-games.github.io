@@ -29,7 +29,18 @@ gtag('consent', 'default', {
   wait_for_update: 500
 });
 </script>
-<meta property="og:image" content="https://play-html5-games.github.io/img/covers/stack-balance.svg">
+<script>
+(function () {
+  if (window.location.hostname !== 'play-html5-games.github.io') { return; }
+  var ga = document.createElement('script');
+  ga.async = true;
+  ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-H73WMMVBEY';
+  document.head.appendChild(ga);
+  gtag('js', new Date());
+  gtag('config', 'G-H73WMMVBEY');
+})();
+</script>
+<meta property="og:image" content="https://play-html5-games.github.io/img/covers/stack-balance.webp">
 </head>
 <body class="page-game">
 <a class="cm-skip" href="#main">Skip to main content</a>
@@ -45,7 +56,7 @@ gtag('consent', 'default', {
 
 <header class="cm-topbar">
   <a class="cm-brand" href="/" aria-label="CoralMint home">
-    <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="32" height="32">
+    <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="28" height="28">
     <span class="cm-brand-name">CoralMint</span>
   </a>
   <nav class="cm-pillbar" aria-label="Main navigation">
@@ -138,63 +149,51 @@ gtag('consent', 'default', {
     <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/jelly-jump/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/jelly-jump.svg" width="640" height="400" alt="Jelly Jump cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/jelly-jump.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Balance &amp; Bounce</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Jelly Jump</span>
-      <span class="cm-bubble-sum">Bounce a springy jelly blob up endless platforms, dodging moves and crumbles.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/bubble-tilt/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/bubble-tilt.svg" width="640" height="400" alt="Bubble Tilt cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/bubble-tilt.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Balance &amp; Bounce</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Bubble Tilt</span>
-      <span class="cm-bubble-sum">Tilt the board to roll a marble past walls and holes to the glowing goal.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/basket-toss/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/basket-toss.svg" width="640" height="400" alt="Basket Toss cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/basket-toss.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Toss &amp; Aim</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Basket Toss</span>
-      <span class="cm-bubble-sum">Pull back a slingshot and sink basketball shots across ten tries per round.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/catapult-castle/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/catapult-castle.svg" width="640" height="400" alt="Catapult Castle cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/catapult-castle.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Toss &amp; Aim</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Catapult Castle</span>
-      <span class="cm-bubble-sum">Launch a ball from a catapult and topple three block castles with limited shots.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 
   </div>
 </section>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Stack Balance", "description": "Drop sliding blocks into a tower, trim the overhang and chase perfect combos. A free one-tap stacking game for phone and desktop.", "url": "https://play-html5-games.github.io/game/stack-balance/", "image": "https://play-html5-games.github.io/img/covers/stack-balance.svg", "genre": "Balance & Bounce", "gamePlatform": ["Web browser", "Mobile web browser"], "operatingSystem": "Any modern browser (HTML5)", "applicationCategory": "Game", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "CoralMint", "url": "https://play-html5-games.github.io/"}, "author": {"@type": "Organization", "name": "CoralMint Studio"}, "datePublished": "2026-12-24", "dateModified": "2026-12-24"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Stack Balance", "description": "Drop sliding blocks into a tower, trim the overhang and chase perfect combos. A free one-tap stacking game for phone and desktop.", "url": "https://play-html5-games.github.io/game/stack-balance/", "image": "https://play-html5-games.github.io/img/covers/stack-balance.webp", "genre": "Balance & Bounce", "gamePlatform": ["Web browser", "Mobile web browser"], "operatingSystem": "Any modern browser (HTML5)", "applicationCategory": "Game", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "CoralMint", "url": "https://play-html5-games.github.io/"}, "author": {"@type": "Organization", "name": "CoralMint Studio"}, "datePublished": "2026-12-24", "dateModified": "2026-12-24"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What happens to the part that hangs over?", "acceptedAnswer": {"@type": "Answer", "text": "It is sliced off and falls away. The overlapping section becomes the new top of the tower, so an off-centre drop makes the next block narrower."}}, {"@type": "Question", "name": "What is a perfect drop?", "acceptedAnswer": {"@type": "Answer", "text": "If a block lands almost exactly centred on the one below it, it keeps its full width and adds to your combo. Perfect drops are your best way to keep the tower wide."}}, {"@type": "Question", "name": "Does the game get faster?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Each new block slides a little faster than the previous one, up to a cap, so later blocks need quicker decisions."}}, {"@type": "Question", "name": "Is my height saved?", "acceptedAnswer": {"@type": "Answer", "text": "Your best height is stored in your browser's local storage on your own device. Clearing site data resets it."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://play-html5-games.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Balance & Bounce", "item": "https://play-html5-games.github.io/category/balance-and-bounce/"}, {"@type": "ListItem", "position": 3, "name": "Stack Balance", "item": "https://play-html5-games.github.io/game/stack-balance/"}]}</script>
 

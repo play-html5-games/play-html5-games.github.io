@@ -29,7 +29,18 @@ gtag('consent', 'default', {
   wait_for_update: 500
 });
 </script>
-<meta property="og:image" content="https://play-html5-games.github.io/img/covers/bubble-tilt.svg">
+<script>
+(function () {
+  if (window.location.hostname !== 'play-html5-games.github.io') { return; }
+  var ga = document.createElement('script');
+  ga.async = true;
+  ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-H73WMMVBEY';
+  document.head.appendChild(ga);
+  gtag('js', new Date());
+  gtag('config', 'G-H73WMMVBEY');
+})();
+</script>
+<meta property="og:image" content="https://play-html5-games.github.io/img/covers/bubble-tilt.webp">
 </head>
 <body class="page-game">
 <a class="cm-skip" href="#main">Skip to main content</a>
@@ -45,7 +56,7 @@ gtag('consent', 'default', {
 
 <header class="cm-topbar">
   <a class="cm-brand" href="/" aria-label="CoralMint home">
-    <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="32" height="32">
+    <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="28" height="28">
     <span class="cm-brand-name">CoralMint</span>
   </a>
   <nav class="cm-pillbar" aria-label="Main navigation">
@@ -138,63 +149,51 @@ gtag('consent', 'default', {
     <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/stack-balance/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/stack-balance.svg" width="640" height="400" alt="Stack Balance cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/stack-balance.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Balance &amp; Bounce</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Stack Balance</span>
-      <span class="cm-bubble-sum">Drop sliding blocks onto a tower, trim the overhang and chase perfect combos.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/jelly-jump/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/jelly-jump.svg" width="640" height="400" alt="Jelly Jump cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/jelly-jump.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Balance &amp; Bounce</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Jelly Jump</span>
-      <span class="cm-bubble-sum">Bounce a springy jelly blob up endless platforms, dodging moves and crumbles.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/basket-toss/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/basket-toss.svg" width="640" height="400" alt="Basket Toss cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/basket-toss.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Toss &amp; Aim</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Basket Toss</span>
-      <span class="cm-bubble-sum">Pull back a slingshot and sink basketball shots across ten tries per round.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/catapult-castle/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/catapult-castle.svg" width="640" height="400" alt="Catapult Castle cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/catapult-castle.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Toss &amp; Aim</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Catapult Castle</span>
-      <span class="cm-bubble-sum">Launch a ball from a catapult and topple three block castles with limited shots.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 
   </div>
 </section>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Bubble Tilt", "description": "Tilt the board to roll a marble past walls and dark holes to the glowing goal. Three mazes, arrow keys or touch buttons, free to play.", "url": "https://play-html5-games.github.io/game/bubble-tilt/", "image": "https://play-html5-games.github.io/img/covers/bubble-tilt.svg", "genre": "Balance & Bounce", "gamePlatform": ["Web browser", "Mobile web browser"], "operatingSystem": "Any modern browser (HTML5)", "applicationCategory": "Game", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "CoralMint", "url": "https://play-html5-games.github.io/"}, "author": {"@type": "Organization", "name": "CoralMint Studio"}, "datePublished": "2026-12-24", "dateModified": "2026-12-24"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Bubble Tilt", "description": "Tilt the board to roll a marble past walls and dark holes to the glowing goal. Three mazes, arrow keys or touch buttons, free to play.", "url": "https://play-html5-games.github.io/game/bubble-tilt/", "image": "https://play-html5-games.github.io/img/covers/bubble-tilt.webp", "genre": "Balance & Bounce", "gamePlatform": ["Web browser", "Mobile web browser"], "operatingSystem": "Any modern browser (HTML5)", "applicationCategory": "Game", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "CoralMint", "url": "https://play-html5-games.github.io/"}, "author": {"@type": "Organization", "name": "CoralMint Studio"}, "datePublished": "2026-12-24", "dateModified": "2026-12-24"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many mazes are there?", "acceptedAnswer": {"@type": "Answer", "text": "Three hand-checked mazes, each with its own walls and dark holes. Every maze has at least one safe route from the start to the goal."}}, {"@type": "Question", "name": "What happens when I roll into a hole?", "acceptedAnswer": {"@type": "Answer", "text": "The marble drops and returns to the start of the current maze with a short message. There is no life limit — try the corridor again."}}, {"@type": "Question", "name": "Why does the marble keep moving?", "acceptedAnswer": {"@type": "Answer", "text": "The marble has momentum and only a little friction. Tap the opposite tilt direction to slow it down before a junction."}}, {"@type": "Question", "name": "Can I play on a phone?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The four large buttons beneath the board do the same thing as the arrow keys, and the maze scales to fit any screen."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://play-html5-games.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Balance & Bounce", "item": "https://play-html5-games.github.io/category/balance-and-bounce/"}, {"@type": "ListItem", "position": 3, "name": "Bubble Tilt", "item": "https://play-html5-games.github.io/game/bubble-tilt/"}]}</script>
 

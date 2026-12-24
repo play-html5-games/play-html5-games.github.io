@@ -29,7 +29,18 @@ gtag('consent', 'default', {
   wait_for_update: 500
 });
 </script>
-<meta property="og:image" content="https://play-html5-games.github.io/img/covers/basket-toss.svg">
+<script>
+(function () {
+  if (window.location.hostname !== 'play-html5-games.github.io') { return; }
+  var ga = document.createElement('script');
+  ga.async = true;
+  ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-H73WMMVBEY';
+  document.head.appendChild(ga);
+  gtag('js', new Date());
+  gtag('config', 'G-H73WMMVBEY');
+})();
+</script>
+<meta property="og:image" content="https://play-html5-games.github.io/img/covers/basket-toss.webp">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "CoralMint", "url": "https://play-html5-games.github.io/", "description": "Play 10 original free casual games: slingshot tosses, block stacking, a lunar lander, word scrambles, typing races and a 5-letter word hunt.", "inLanguage": "en", "publisher": {"@type": "Organization", "name": "CoralMint", "url": "https://play-html5-games.github.io/"}}</script>
 </head>
 <body class="page-home">
@@ -46,7 +57,7 @@ gtag('consent', 'default', {
 
 <header class="cm-topbar">
   <a class="cm-brand" href="/" aria-label="CoralMint home">
-    <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="32" height="32">
+    <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="28" height="28">
     <span class="cm-brand-name">CoralMint</span>
   </a>
   <nav class="cm-pillbar" aria-label="Main navigation">
@@ -60,181 +71,122 @@ gtag('consent', 'default', {
 </header>
 
 <main id="main" class="cm-main">
-<section class="cm-hello">
-  <p class="cm-hello-kicker">Breezy HTML5 games · Physics &amp; word play · Play free</p>
-  <h1 class="cm-hello-title">Light little games for a sunny five-minute break</h1>
-  <p class="cm-hello-lede">Ten original casual games that mix simple physics with word play. Toss, stack, bounce and spell right in your browser — no downloads, no accounts, and every game has a friendly guide.</p>
-  <div class="cm-hello-actions">
-    <a class="cm-btn cm-btn-coral" href="#games">Browse all 10 games</a>
-    <a class="cm-pick" href="/game/basket-toss/"><span class="cm-pick-k">1-minute pick</span><span class="cm-pick-v">Basket Toss →</span></a>
+<h1 class="cm-sr-only">Light little games for a sunny five-minute break</h1>
 
-  </div>
-  <ul class="cm-moods">
-    <li><span class="cm-mood-emoji">⚡</span><span>1-minute rounds</span></li>
-    <li><span class="cm-mood-emoji">🫧</span><span>No downloads, no sign-ups</span></li>
-    <li><span class="cm-mood-emoji">🌤️</span><span>100% free to play</span></li>
-  </ul>
-</section>
-
-<section class="cm-pillrow" aria-label="Game categories">
-  <a class="cm-pill" href="/category/toss-and-aim/">Toss &amp; Aim <span class="cm-pill-n">3</span></a>
-<a class="cm-pill" href="/category/balance-and-bounce/">Balance &amp; Bounce <span class="cm-pill-n">3</span></a>
-<a class="cm-pill" href="/category/word-play/">Word Play <span class="cm-pill-n">4</span></a>
-
-</section>
-
-<section id="games" class="cm-flow-wrap">
-  <div class="cm-flow-head">
-    <h2 class="cm-flow-title">Pick a little game</h2>
-    <p class="cm-flow-intro">Every card below opens an instant, self-contained game. Physics games use mouse, keyboard or touch, and word games work with an on-screen keyboard on phones.</p>
-  </div>
+<section id="games" class="cm-flow-wrap" aria-label="All games">
   <div class="cm-flow">
     <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/basket-toss/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/basket-toss.svg" width="640" height="400" alt="Basket Toss cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/basket-toss.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Toss &amp; Aim</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Basket Toss</span>
-      <span class="cm-bubble-sum">Pull back a slingshot and sink basketball shots across ten tries per round.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/stack-balance/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/stack-balance.svg" width="640" height="400" alt="Stack Balance cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/stack-balance.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Balance &amp; Bounce</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Stack Balance</span>
-      <span class="cm-bubble-sum">Drop sliding blocks onto a tower, trim the overhang and chase perfect combos.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/catapult-castle/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/catapult-castle.svg" width="640" height="400" alt="Catapult Castle cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/catapult-castle.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Toss &amp; Aim</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Catapult Castle</span>
-      <span class="cm-bubble-sum">Launch a ball from a catapult and topple three block castles with limited shots.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/soft-lander/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/soft-lander.svg" width="640" height="400" alt="Soft Lander cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/soft-lander.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Toss &amp; Aim</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Soft Lander</span>
-      <span class="cm-bubble-sum">Rotate and thrust a tiny lander onto glowing pads with a gentle touchdown.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/jelly-jump/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/jelly-jump.svg" width="640" height="400" alt="Jelly Jump cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/jelly-jump.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Balance &amp; Bounce</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Jelly Jump</span>
-      <span class="cm-bubble-sum">Bounce a springy jelly blob up endless platforms, dodging moves and crumbles.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/bubble-tilt/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/bubble-tilt.svg" width="640" height="400" alt="Bubble Tilt cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/bubble-tilt.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Balance &amp; Bounce</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Bubble Tilt</span>
-      <span class="cm-bubble-sum">Tilt the board to roll a marble past walls and holes to the glowing goal.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/word-scramble/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/word-scramble.svg" width="640" height="400" alt="Word Scramble cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/word-scramble.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Word Play</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Word Scramble</span>
-      <span class="cm-bubble-sum">Unscramble shuffled letters into the hidden word with a short hint.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/letter-hang/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/letter-hang.svg" width="640" height="400" alt="Letter Hang cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/letter-hang.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Word Play</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Letter Hang</span>
-      <span class="cm-bubble-sum">Guess the hidden word letter by letter with six lives and a helpful hint.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/word-surge/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/word-surge.svg" width="640" height="400" alt="Word Surge cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/word-surge.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Word Play</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Word Surge</span>
-      <span class="cm-bubble-sum">Type the falling words before they reach the bottom — and keep your lives.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/five-letter-hunt/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/five-letter-hunt.svg" width="640" height="400" alt="Five Letter Hunt cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/five-letter-hunt.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Word Play</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Five Letter Hunt</span>
-      <span class="cm-bubble-sum">Guess a five-letter word in six tries with teal and amber colour feedback.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 
   </div>
-</section>
-
-<section class="cm-story">
-  <h2>Welcome to CoralMint</h2><p>CoralMint is a small, cheerful collection of HTML5 games built around two things people love: moving things around and playing with words. The physics side of the site asks you to aim a slingshot, balance a stack of blocks, land a tiny rocket softly, bounce a jelly blob upward or tilt a marble to its goal. The word side offers a relaxed anagram game, a hangman-style letter hunt, a typing race against falling words and a five-letter deduction puzzle.</p><p>Every game on this page is an original title written for CoralMint as a single self-contained file, so each one loads in a blink and works offline once the page is open. Games adapt to a 390-pixel phone screen and a 1440-pixel desktop, store your best results in your own browser, and never ask you to sign up or install anything.</p><h2>How to use the site</h2><p>Each game page begins with the game itself, followed by an original article: what the game is, how to play with a full controls table, strategy tips, and answers to common questions. If you are on a phone, the guides explain the touch controls for each game — drag to aim, tap to drop, or use the on-screen keys on the word games. You can jump back to the full catalogue from the All Games link at the top of every page.</p><h2>Free, fair and family friendly</h2><p>CoralMint is free to play and may show clearly labelled advertisements on content pages only. Ads are kept well away from the game area, and no advertising script is loaded while the site is under review. All games are original code with no copied assets; our Privacy Policy explains cookies, consent and the choices you have in plain English.</p>
 </section>
 
 <div class="ad-gap" aria-hidden="true"></div>

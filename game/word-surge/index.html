@@ -29,7 +29,18 @@ gtag('consent', 'default', {
   wait_for_update: 500
 });
 </script>
-<meta property="og:image" content="https://play-html5-games.github.io/img/covers/word-surge.svg">
+<script>
+(function () {
+  if (window.location.hostname !== 'play-html5-games.github.io') { return; }
+  var ga = document.createElement('script');
+  ga.async = true;
+  ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-H73WMMVBEY';
+  document.head.appendChild(ga);
+  gtag('js', new Date());
+  gtag('config', 'G-H73WMMVBEY');
+})();
+</script>
+<meta property="og:image" content="https://play-html5-games.github.io/img/covers/word-surge.webp">
 </head>
 <body class="page-game">
 <a class="cm-skip" href="#main">Skip to main content</a>
@@ -45,7 +56,7 @@ gtag('consent', 'default', {
 
 <header class="cm-topbar">
   <a class="cm-brand" href="/" aria-label="CoralMint home">
-    <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="32" height="32">
+    <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="28" height="28">
     <span class="cm-brand-name">CoralMint</span>
   </a>
   <nav class="cm-pillbar" aria-label="Main navigation">
@@ -138,63 +149,51 @@ gtag('consent', 'default', {
     <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/word-scramble/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/word-scramble.svg" width="640" height="400" alt="Word Scramble cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/word-scramble.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Word Play</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Word Scramble</span>
-      <span class="cm-bubble-sum">Unscramble shuffled letters into the hidden word with a short hint.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/letter-hang/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/letter-hang.svg" width="640" height="400" alt="Letter Hang cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/letter-hang.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Word Play</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Letter Hang</span>
-      <span class="cm-bubble-sum">Guess the hidden word letter by letter with six lives and a helpful hint.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/five-letter-hunt/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/five-letter-hunt.svg" width="640" height="400" alt="Five Letter Hunt cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/five-letter-hunt.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Word Play</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Five Letter Hunt</span>
-      <span class="cm-bubble-sum">Guess a five-letter word in six tries with teal and amber colour feedback.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/basket-toss/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/basket-toss.svg" width="640" height="400" alt="Basket Toss cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/basket-toss.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Toss &amp; Aim</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Basket Toss</span>
-      <span class="cm-bubble-sum">Pull back a slingshot and sink basketball shots across ten tries per round.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 
   </div>
 </section>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Word Surge", "description": "Type each falling word before it reaches the bottom. Words fall faster as the score climbs. Free typing game for phone and desktop.", "url": "https://play-html5-games.github.io/game/word-surge/", "image": "https://play-html5-games.github.io/img/covers/word-surge.svg", "genre": "Word Play", "gamePlatform": ["Web browser", "Mobile web browser"], "operatingSystem": "Any modern browser (HTML5)", "applicationCategory": "Game", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "CoralMint", "url": "https://play-html5-games.github.io/"}, "author": {"@type": "Organization", "name": "CoralMint Studio"}, "datePublished": "2026-12-24", "dateModified": "2026-12-24"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Word Surge", "description": "Type each falling word before it reaches the bottom. Words fall faster as the score climbs. Free typing game for phone and desktop.", "url": "https://play-html5-games.github.io/game/word-surge/", "image": "https://play-html5-games.github.io/img/covers/word-surge.webp", "genre": "Word Play", "gamePlatform": ["Web browser", "Mobile web browser"], "operatingSystem": "Any modern browser (HTML5)", "applicationCategory": "Game", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "CoralMint", "url": "https://play-html5-games.github.io/"}, "author": {"@type": "Organization", "name": "CoralMint Studio"}, "datePublished": "2026-12-24", "dateModified": "2026-12-24"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do I need to press Enter after typing a word?", "acceptedAnswer": {"@type": "Answer", "text": "No. The word bursts the instant your text matches an active word exactly, and the box clears itself automatically."}}, {"@type": "Question", "name": "What happens when a word reaches the bottom?", "acceptedAnswer": {"@type": "Answer", "text": "You lose one of your three lives and the word disappears. Losing all three ends the run and shows your score and best score."}}, {"@type": "Question", "name": "How is the score calculated?", "acceptedAnswer": {"@type": "Answer", "text": "Each cleared word is worth its number of letters. Your best score is stored in your browser's local storage."}}, {"@type": "Question", "name": "Can I play on a phone?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Tap the input field to open the on-screen keyboard, then type the words you see. The play area resizes to fit your screen."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://play-html5-games.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Word Play", "item": "https://play-html5-games.github.io/category/word-play/"}, {"@type": "ListItem", "position": 3, "name": "Word Surge", "item": "https://play-html5-games.github.io/game/word-surge/"}]}</script>
 

@@ -29,7 +29,18 @@ gtag('consent', 'default', {
   wait_for_update: 500
 });
 </script>
-<meta property="og:image" content="https://play-html5-games.github.io/img/covers/five-letter-hunt.svg">
+<script>
+(function () {
+  if (window.location.hostname !== 'play-html5-games.github.io') { return; }
+  var ga = document.createElement('script');
+  ga.async = true;
+  ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-H73WMMVBEY';
+  document.head.appendChild(ga);
+  gtag('js', new Date());
+  gtag('config', 'G-H73WMMVBEY');
+})();
+</script>
+<meta property="og:image" content="https://play-html5-games.github.io/img/covers/five-letter-hunt.webp">
 </head>
 <body class="page-game">
 <a class="cm-skip" href="#main">Skip to main content</a>
@@ -45,7 +56,7 @@ gtag('consent', 'default', {
 
 <header class="cm-topbar">
   <a class="cm-brand" href="/" aria-label="CoralMint home">
-    <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="32" height="32">
+    <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="28" height="28">
     <span class="cm-brand-name">CoralMint</span>
   </a>
   <nav class="cm-pillbar" aria-label="Main navigation">
@@ -138,63 +149,51 @@ gtag('consent', 'default', {
     <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/word-scramble/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/word-scramble.svg" width="640" height="400" alt="Word Scramble cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/word-scramble.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Word Play</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Word Scramble</span>
-      <span class="cm-bubble-sum">Unscramble shuffled letters into the hidden word with a short hint.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/letter-hang/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/letter-hang.svg" width="640" height="400" alt="Letter Hang cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/letter-hang.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Word Play</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Letter Hang</span>
-      <span class="cm-bubble-sum">Guess the hidden word letter by letter with six lives and a helpful hint.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/word-surge/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/word-surge.svg" width="640" height="400" alt="Word Surge cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/word-surge.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Word Play</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Word Surge</span>
-      <span class="cm-bubble-sum">Type the falling words before they reach the bottom — and keep your lives.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/basket-toss/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/basket-toss.svg" width="640" height="400" alt="Basket Toss cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/basket-toss.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Toss &amp; Aim</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Basket Toss</span>
-      <span class="cm-bubble-sum">Pull back a slingshot and sink basketball shots across ten tries per round.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 
   </div>
 </section>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Five Letter Hunt", "description": "Guess a five-letter word in six tries with teal and amber feedback. Fresh words, streak counter, on-screen keyboard. Free to play.", "url": "https://play-html5-games.github.io/game/five-letter-hunt/", "image": "https://play-html5-games.github.io/img/covers/five-letter-hunt.svg", "genre": "Word Play", "gamePlatform": ["Web browser", "Mobile web browser"], "operatingSystem": "Any modern browser (HTML5)", "applicationCategory": "Game", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "CoralMint", "url": "https://play-html5-games.github.io/"}, "author": {"@type": "Organization", "name": "CoralMint Studio"}, "datePublished": "2026-12-24", "dateModified": "2026-12-24"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Five Letter Hunt", "description": "Guess a five-letter word in six tries with teal and amber feedback. Fresh words, streak counter, on-screen keyboard. Free to play.", "url": "https://play-html5-games.github.io/game/five-letter-hunt/", "image": "https://play-html5-games.github.io/img/covers/five-letter-hunt.webp", "genre": "Word Play", "gamePlatform": ["Web browser", "Mobile web browser"], "operatingSystem": "Any modern browser (HTML5)", "applicationCategory": "Game", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "CoralMint", "url": "https://play-html5-games.github.io/"}, "author": {"@type": "Organization", "name": "CoralMint Studio"}, "datePublished": "2026-12-24", "dateModified": "2026-12-24"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What do the tile colours mean?", "acceptedAnswer": {"@type": "Answer", "text": "Teal means the letter is in the right position, amber means the letter is in the word but in the wrong position, and grey means the letter is not in the word at all."}}, {"@type": "Question", "name": "What if my guess uses a repeated letter?", "acceptedAnswer": {"@type": "Answer", "text": "The game counts letters properly. If the answer contains one “e” and your guess has two, only one of them will be marked teal or amber and the other will be grey."}}, {"@type": "Question", "name": "How many guesses do I get?", "acceptedAnswer": {"@type": "Answer", "text": "Six rows per round. Solve the word before the sixth row runs out to extend your streak; your best streak is saved in your browser."}}, {"@type": "Question", "name": "Why was my word rejected?", "acceptedAnswer": {"@type": "Answer", "text": "Guesses must be a five-letter word from the built-in word list. If a word is not recognised the row shakes and no guess is used."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://play-html5-games.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Word Play", "item": "https://play-html5-games.github.io/category/word-play/"}, {"@type": "ListItem", "position": 3, "name": "Five Letter Hunt", "item": "https://play-html5-games.github.io/game/five-letter-hunt/"}]}</script>
 

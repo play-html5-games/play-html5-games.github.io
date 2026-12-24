@@ -29,7 +29,18 @@ gtag('consent', 'default', {
   wait_for_update: 500
 });
 </script>
-<meta property="og:image" content="https://play-html5-games.github.io/img/covers/catapult-castle.svg">
+<script>
+(function () {
+  if (window.location.hostname !== 'play-html5-games.github.io') { return; }
+  var ga = document.createElement('script');
+  ga.async = true;
+  ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-H73WMMVBEY';
+  document.head.appendChild(ga);
+  gtag('js', new Date());
+  gtag('config', 'G-H73WMMVBEY');
+})();
+</script>
+<meta property="og:image" content="https://play-html5-games.github.io/img/covers/catapult-castle.webp">
 </head>
 <body class="page-game">
 <a class="cm-skip" href="#main">Skip to main content</a>
@@ -45,7 +56,7 @@ gtag('consent', 'default', {
 
 <header class="cm-topbar">
   <a class="cm-brand" href="/" aria-label="CoralMint home">
-    <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="32" height="32">
+    <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="28" height="28">
     <span class="cm-brand-name">CoralMint</span>
   </a>
   <nav class="cm-pillbar" aria-label="Main navigation">
@@ -138,63 +149,51 @@ gtag('consent', 'default', {
     <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/basket-toss/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/basket-toss.svg" width="640" height="400" alt="Basket Toss cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/basket-toss.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Toss &amp; Aim</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Basket Toss</span>
-      <span class="cm-bubble-sum">Pull back a slingshot and sink basketball shots across ten tries per round.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/soft-lander/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/soft-lander.svg" width="640" height="400" alt="Soft Lander cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/soft-lander.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Toss &amp; Aim</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Soft Lander</span>
-      <span class="cm-bubble-sum">Rotate and thrust a tiny lander onto glowing pads with a gentle touchdown.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/stack-balance/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/stack-balance.svg" width="640" height="400" alt="Stack Balance cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/stack-balance.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Balance &amp; Bounce</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Stack Balance</span>
-      <span class="cm-bubble-sum">Drop sliding blocks onto a tower, trim the overhang and chase perfect combos.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 <article class="cm-bubble">
   <a class="cm-bubble-link" href="/game/jelly-jump/">
     <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/jelly-jump.svg" width="640" height="400" alt="Jelly Jump cover">
-      <span class="cm-bubble-time">1 min play</span>
+      <img class="cm-bubble-img" src="/img/covers/jelly-jump.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-copy">
-      <span class="cm-bubble-cat">Balance &amp; Bounce</span>
+    <span class="cm-bubble-foot">
       <span class="cm-bubble-name">Jelly Jump</span>
-      <span class="cm-bubble-sum">Bounce a springy jelly blob up endless platforms, dodging moves and crumbles.</span>
-      <span class="cm-bubble-cta">Play now</span>
+      <span class="cm-bubble-time">1 min play</span>
     </span>
   </a>
 </article>
 
   </div>
 </section>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Catapult Castle", "description": "Aim a catapult, launch a ball and topple three block castles with limited shots. Free HTML5 physics puzzle with touch and mouse aiming.", "url": "https://play-html5-games.github.io/game/catapult-castle/", "image": "https://play-html5-games.github.io/img/covers/catapult-castle.svg", "genre": "Toss & Aim", "gamePlatform": ["Web browser", "Mobile web browser"], "operatingSystem": "Any modern browser (HTML5)", "applicationCategory": "Game", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "CoralMint", "url": "https://play-html5-games.github.io/"}, "author": {"@type": "Organization", "name": "CoralMint Studio"}, "datePublished": "2026-12-24", "dateModified": "2026-12-24"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Catapult Castle", "description": "Aim a catapult, launch a ball and topple three block castles with limited shots. Free HTML5 physics puzzle with touch and mouse aiming.", "url": "https://play-html5-games.github.io/game/catapult-castle/", "image": "https://play-html5-games.github.io/img/covers/catapult-castle.webp", "genre": "Toss & Aim", "gamePlatform": ["Web browser", "Mobile web browser"], "operatingSystem": "Any modern browser (HTML5)", "applicationCategory": "Game", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "CoralMint", "url": "https://play-html5-games.github.io/"}, "author": {"@type": "Organization", "name": "CoralMint Studio"}, "datePublished": "2026-12-24", "dateModified": "2026-12-24"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How many shots do I get per castle?", "acceptedAnswer": {"@type": "Answer", "text": "Three shots for the first two castles and four for the watchtower. Clearing a castle adds a 20-point bonus for every shot you did not use."}}, {"@type": "Question", "name": "What counts as a toppled block?", "acceptedAnswer": {"@type": "Answer", "text": "A block counts once it has moved well away from where it started or tipped over past about 70 degrees. Knock the supports out and gravity does the rest."}}, {"@type": "Question", "name": "What happens if I run out of shots?", "acceptedAnswer": {"@type": "Answer", "text": "The castle resets with a fresh set of shots so you can try a different angle. Nothing is lost except the time it takes to aim again."}}, {"@type": "Question", "name": "Can I cancel a shot after dragging?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. If you pull too weakly or backwards, the release cancels the shot and no shot is used. Drag toward the castle with enough length to fire."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://play-html5-games.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Toss & Aim", "item": "https://play-html5-games.github.io/category/toss-and-aim/"}, {"@type": "ListItem", "position": 3, "name": "Catapult Castle", "item": "https://play-html5-games.github.io/game/catapult-castle/"}]}</script>
 
