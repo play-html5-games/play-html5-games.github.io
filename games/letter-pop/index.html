@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Letter Pop — playable game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFF9F6;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#25423C;-webkit-user-select:none;user-select:none;touch-action:none}
+#cm-app{position:fixed;inset:0;overflow:hidden;background:#FFF9F6}
+#stage{position:absolute;inset:0;overflow:hidden}
+#stage canvas{position:absolute;display:block;cursor:pointer}
+#cm-dock{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;padding:5px 7px 5px 14px;border-radius:999px;background:rgba(255,255,255,.93);border:1px solid rgba(46,196,166,.3);box-shadow:0 3px 10px rgba(30,79,69,.14);pointer-events:none;max-width:calc(100vw - 12px)}
+#cm-dock .cm-title{font-size:.76rem;font-weight:800;color:#1E4F45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28vw}
+#cm-dock .cm-stat{font-size:.72rem;font-weight:700;color:#1E4F45;white-space:nowrap;opacity:.85}
+#cm-dock .cm-stat b{font-weight:800;opacity:1}
+#cm-dock button{pointer-events:auto;border:0;border-radius:999px;padding:5px 10px;font:inherit;font-size:.68rem;font-weight:800;background:#1E4F45;color:#fff;cursor:pointer;white-space:nowrap}
+#cm-dock button:active{transform:scale(.94)}
+.cm-btn{border:0;border-radius:999px;padding:13px 30px;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;background:#FF6F61;color:#FFFFFF;box-shadow:0 8px 20px rgba(255,111,97,.35)}
+.cm-btn:active{transform:scale(.96)}
+#overlay{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:70px 18px 24px;background:linear-gradient(180deg, rgba(255,249,246,.95), rgba(234,250,243,.94))}
+#overlay.hide{display:none}
+#overlay h1{margin:0;font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.05;color:#1E4F45}
+#overlay p{margin:0;max-width:470px;font-size:.9rem;line-height:1.5;color:#5C6F69}
+#pauseOverlay{position:absolute;inset:0;z-index:15;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(37,66,60,.5);color:#fff;text-align:center}
+#pauseOverlay.show{display:flex}
+#pauseOverlay strong{font-size:1.5rem}
+
+#stage{display:flex;align-items:center;justify-content:center;background:linear-gradient(170deg,#E0F7FF 0%,#FFE8F4 55%,#E7F9EF 100%)}
+#lpwrap{display:flex;flex-direction:column;align-items:center;gap:12px;padding:52px 10px 12px;width:100%}
+#lptop{display:flex;justify-content:space-between;width:min(88vw,380px);font-size:.8rem;font-weight:800;color:#5C6F69}
+#lpbar{width:min(88vw,380px);height:9px;border-radius:999px;background:#D8EDE4;overflow:hidden}
+#lpfill{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#2EC4A6,#FACC15)}
+#lpword{display:flex;gap:6px;justify-content:center;align-items:center;min-height:70px}
+.lpletter{display:inline-flex;align-items:center;justify-content:center;width:52px;height:60px;border-radius:14px;background:#fff;color:#25423C;font-weight:800;font-size:1.9rem;box-shadow:0 6px 14px rgba(30,79,69,.12);text-transform:uppercase}
+.lpletter.blank{border:3px dashed #FF6F61;background:#FFF3F0;color:#FF6F61}
+#lpbubbles{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(94vw,440px)}
+.lpbub{width:60px;height:60px;border-radius:50%;border:0;cursor:pointer;font:inherit;font-weight:800;font-size:1.5rem;color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.18);box-shadow:inset 0 -5px 0 rgba(0,0,0,.14),inset 0 4px 4px rgba(255,255,255,.5),0 5px 10px rgba(30,79,69,.15);animation:lpbob 2.2s ease-in-out infinite alternate;padding:0}
+.lpbub.c0{background:radial-gradient(circle at 35% 30%,#FFB8AE,#FF6F61)}
+.lpbub.c1{background:radial-gradient(circle at 35% 30%,#8FEAD6,#2EC4A6)}
+.lpbub.c2{background:radial-gradient(circle at 35% 30%,#FFE08A,#F59E0B)}
+.lpbub.c3{background:radial-gradient(circle at 35% 30%,#BBD6FF,#60A5FA)}
+.lpbub.c4{background:radial-gradient(circle at 35% 30%,#E6C9FF,#A78BFA)}
+.lpbub:active{transform:scale(.92)}
+.lpbub.pop{animation:lppop .32s ease forwards}
+.lpbub.bad{animation:lpshake .3s ease;background:radial-gradient(circle at 35% 30%,#FCA5A5,#DC2626)}
+@keyframes lpbob{from{transform:translateY(-4px)}to{transform:translateY(5px)}}
+@keyframes lppop{to{transform:scale(1.5);opacity:0}}
+@keyframes lpshake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#lpmsg{min-height:20px;font-size:.82rem;font-weight:800;color:#5C6F69;text-align:center}
+#lpmsg.good{color:#15803D}
+#lpmsg.bad{color:#B91C1C}
+</style>
+</head>
+<body>
+<div id="cm-app">
+  <div id="stage">
+
+<div id="lpwrap">
+  <div id="lptop"><span id="lptime">Time 25s</span><span id="lpcombo">Combo 0</span></div>
+  <div id="lpbar"><div id="lpfill"></div></div>
+  <div id="lpword"></div>
+  <div id="lpbubbles"></div>
+  <div id="lpmsg"></div>
+</div>
+  </div>
+  <div id="cm-dock">
+    <span class="cm-title">Letter Pop</span>
+    <span class="cm-stat">Score <b id="score">0</b></span>
+    <span class="cm-stat">Best <b id="best">0</b></span>
+    <button type="button" id="pauseBtn">Pause</button>
+    <button type="button" id="restartBtn">Restart</button>
+  </div>
+  <div id="overlay">
+    <h1>Letter Pop</h1>
+    <p>Bubbles carrying letters drift across the screen. Pop the one letter that completes the word before the clock runs out.</p>
+    <button type="button" id="startBtn" class="cm-btn">Start</button>
+  </div>
+  <div id="pauseOverlay"><strong>Paused</strong><button type="button" id="resumeBtn" class="cm-btn">Resume</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=640,H=400;
+var $=function(id){return document.getElementById(id)};
+var scoreEl=$('score'),bestEl=$('best'),overlayEl=$('overlay'),pauseOverlay=$('pauseOverlay'),pauseBtn=$('pauseBtn');
+var paused=false;
+var cmKey='gx_letter-pop_best';
+function cmBest(){ try{ return Number(localStorage.getItem(cmKey)||0)||0; }catch(e){ return 0; } }
+function setScore(v){ scoreEl.textContent=v; var b=cmBest(); if(v>b){ try{ localStorage.setItem(cmKey,String(v)); }catch(e){} b=v; } bestEl.textContent=b; }
+var cmPauseCb=null;
+function setPaused(v){ paused=!!v; pauseOverlay.classList.toggle('show',paused); pauseBtn.textContent=paused?'Resume':'Pause'; if(cmPauseCb) cmPauseCb(paused); }
+pauseBtn.addEventListener('click',function(){ setPaused(!paused); });
+$('resumeBtn').addEventListener('click',function(){ setPaused(false); });
+$('restartBtn').addEventListener('click',function(){ setPaused(false); if(typeof restartGame==='function') restartGame(); });
+$('startBtn').addEventListener('click',function(){ overlayEl.classList.add('hide'); if(typeof startGame==='function') startGame(); });
+bestEl.textContent=cmBest();
+
+
+var WORDS=['apple','table','chair','tiger','river','bread','cloud','plant','house','water','music','happy','green','light','stone','train','dream','smile','candy','honey','lemon','melon','panda','koala','robot','rocket','garden','window','pencil','orange','banana','flower','forest','island','castle','dragon','planet','silver','summer','winter','candle','basket','monkey','rabbit','guitar','dolphin','snowman','rainbow','balloon','cupcake'];
+var wordEl=$('lpword'), bubblesEl=$('lpbubbles'), msgEl=$('lpmsg'), timeEl=$('lptime'), comboEl=$('lpcombo'), fillEl=$('lpfill');
+var current='', missingIdx=0, timeLeft=25, combo=0, score=0, running=false, busy=false, timer=null, solved=0;
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function newWord(){
+  current=WORDS[Math.floor(Math.random()*WORDS.length)];
+  missingIdx=Math.floor(Math.random()*current.length);
+  var correct=current[missingIdx];
+  var letters=[correct];
+  var pool='abcdefghijklmnopqrstuvwxyz'.split('');
+  while(letters.length<5){ var ch=pool[Math.floor(Math.random()*26)]; if(letters.indexOf(ch)<0) letters.push(ch); }
+  shuffle(letters);
+  var wh='';
+  for(var i=0;i<current.length;i++){
+    if(i===missingIdx) wh+='<span class="lpletter blank">?</span>';
+    else wh+='<span class="lpletter">'+current[i]+'</span>';
+  }
+  wordEl.innerHTML=wh;
+  var bh='';
+  for(var k=0;k<letters.length;k++) bh+='<button type="button" class="lpbub c'+k+'" data-l="'+letters[k]+'" style="animation-delay:0.'+(k*2)+'s">'+letters[k].toUpperCase()+'</button>';
+  bubblesEl.innerHTML=bh;
+  busy=false;
+}
+function renderLp(){
+  timeEl.textContent='Time '+Math.ceil(timeLeft)+'s';
+  comboEl.textContent='Combo '+combo+' · Solved '+solved;
+  fillEl.style.width=Math.max(0, Math.min(100, timeLeft/25*100))+'%';
+}
+function pick(btn){
+  if(!running || paused || busy) return;
+  var letter=btn.getAttribute('data-l');
+  var correct=current[missingIdx];
+  if(letter===correct){
+    busy=true; btn.classList.add('pop');
+    combo++; solved++;
+    var gain=10+Math.min(20, combo*2);
+    score+=gain; setScore(score);
+    timeLeft=Math.min(25, timeLeft+1.5);
+    msgEl.className='good'; msgEl.textContent='Pop! "'+current+'" +'+gain+' points, +1.5 seconds';
+    renderLp();
+    setTimeout(function(){ if(!paused && running) newWord(); }, 360);
+  } else {
+    btn.classList.add('bad');
+    combo=0; timeLeft=Math.max(0, timeLeft-2);
+    msgEl.className='bad'; msgEl.textContent='Wrong bubble — 2 seconds lost.';
+    renderLp();
+    setTimeout(function(){ btn.classList.remove('bad'); }, 320);
+  }
+}
+bubblesEl.addEventListener('click', function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  pick(b);
+});
+function tick(){
+  if(!running || paused) return;
+  timeLeft-=0.1;
+  renderLp();
+  if(timeLeft<=0){
+    timeLeft=0; running=false; renderLp();
+    overlayEl.querySelector('h1').textContent="Time's up!";
+    overlayEl.querySelector('p').textContent='Final score: '+score+' · Words completed: '+solved+'.';
+    $('startBtn').textContent='Play again';
+    overlayEl.classList.remove('hide');
+  }
+}
+timer=setInterval(tick, 100);
+function startGame(){
+  timeLeft=25; combo=0; score=0; solved=0; setScore(0); renderLp();
+  msgEl.className=''; msgEl.textContent='Pop the bubble that completes the word.';
+  newWord(); running=true;
+}
+function restartGame(){ overlayEl.classList.add('hide'); startGame(); }
+
+})();
+</script>
+</body>
+</html>

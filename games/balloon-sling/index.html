@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Balloon Sling — playable game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFF9F6;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#25423C;-webkit-user-select:none;user-select:none;touch-action:none}
+#cm-app{position:fixed;inset:0;overflow:hidden;background:#FFF9F6}
+#stage{position:absolute;inset:0;overflow:hidden}
+#stage canvas{position:absolute;display:block;cursor:pointer}
+#cm-dock{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;padding:5px 7px 5px 14px;border-radius:999px;background:rgba(255,255,255,.93);border:1px solid rgba(46,196,166,.3);box-shadow:0 3px 10px rgba(30,79,69,.14);pointer-events:none;max-width:calc(100vw - 12px)}
+#cm-dock .cm-title{font-size:.76rem;font-weight:800;color:#1E4F45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28vw}
+#cm-dock .cm-stat{font-size:.72rem;font-weight:700;color:#1E4F45;white-space:nowrap;opacity:.85}
+#cm-dock .cm-stat b{font-weight:800;opacity:1}
+#cm-dock button{pointer-events:auto;border:0;border-radius:999px;padding:5px 10px;font:inherit;font-size:.68rem;font-weight:800;background:#1E4F45;color:#fff;cursor:pointer;white-space:nowrap}
+#cm-dock button:active{transform:scale(.94)}
+.cm-btn{border:0;border-radius:999px;padding:13px 30px;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;background:#FF6F61;color:#FFFFFF;box-shadow:0 8px 20px rgba(255,111,97,.35)}
+.cm-btn:active{transform:scale(.96)}
+#overlay{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:70px 18px 24px;background:linear-gradient(180deg, rgba(255,249,246,.95), rgba(234,250,243,.94))}
+#overlay.hide{display:none}
+#overlay h1{margin:0;font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.05;color:#1E4F45}
+#overlay p{margin:0;max-width:470px;font-size:.9rem;line-height:1.5;color:#5C6F69}
+#pauseOverlay{position:absolute;inset:0;z-index:15;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(37,66,60,.5);color:#fff;text-align:center}
+#pauseOverlay.show{display:flex}
+#pauseOverlay strong{font-size:1.5rem}
+#stage{background:linear-gradient(180deg,#DFF6FF 0%,#FFF7E6 60%,#E3F9EC 100%)}
+</style>
+</head>
+<body>
+<div id="cm-app">
+  <div id="stage">
+<canvas id="cv" aria-label="Balloon Sling game"></canvas>
+  </div>
+  <div id="cm-dock">
+    <span class="cm-title">Balloon Sling</span>
+    <span class="cm-stat">Score <b id="score">0</b></span>
+    <span class="cm-stat">Best <b id="best">0</b></span>
+    <button type="button" id="pauseBtn">Pause</button>
+    <button type="button" id="restartBtn">Restart</button>
+  </div>
+  <div id="overlay">
+    <h1>Balloon Sling</h1>
+    <p>Drag back to stretch the slingshot, aim the dotted arc and let the pebble fly. Pop as many floating balloons as you can with five pebbles per round.</p>
+    <button type="button" id="startBtn" class="cm-btn">Start</button>
+  </div>
+  <div id="pauseOverlay"><strong>Paused</strong><button type="button" id="resumeBtn" class="cm-btn">Resume</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=640,H=400;
+var $=function(id){return document.getElementById(id)};
+var scoreEl=$('score'),bestEl=$('best'),overlayEl=$('overlay'),pauseOverlay=$('pauseOverlay'),pauseBtn=$('pauseBtn');
+var paused=false;
+var cmKey='gx_balloon-sling_best';
+function cmBest(){ try{ return Number(localStorage.getItem(cmKey)||0)||0; }catch(e){ return 0; } }
+function setScore(v){ scoreEl.textContent=v; var b=cmBest(); if(v>b){ try{ localStorage.setItem(cmKey,String(v)); }catch(e){} b=v; } bestEl.textContent=b; }
+var cmPauseCb=null;
+function setPaused(v){ paused=!!v; pauseOverlay.classList.toggle('show',paused); pauseBtn.textContent=paused?'Resume':'Pause'; if(cmPauseCb) cmPauseCb(paused); }
+pauseBtn.addEventListener('click',function(){ setPaused(!paused); });
+$('resumeBtn').addEventListener('click',function(){ setPaused(false); });
+$('restartBtn').addEventListener('click',function(){ setPaused(false); if(typeof restartGame==='function') restartGame(); });
+$('startBtn').addEventListener('click',function(){ overlayEl.classList.add('hide'); if(typeof startGame==='function') startGame(); });
+bestEl.textContent=cmBest();
+var cv=$('cv'), ctx=cv.getContext('2d');
+var siteCover = location.search.indexOf('cover=1')>=0;
+if(siteCover){ var __hud=document.getElementById('mm-hud')||document.getElementById('nb-bar')||document.getElementById('cm-dock'); if(__hud) __hud.style.display='none'; }
+function fit(){
+  var r=$('stage').getBoundingClientRect();
+  var topPad = siteCover ? 0 : 42;
+  var availH = Math.max(80, r.height - topPad);
+  var sc=Math.min(r.width/W, availH/H);
+  var w=Math.max(1,Math.floor(W*sc)), h=Math.max(1,Math.floor(H*sc));
+  cv.style.width=w+'px'; cv.style.height=h+'px';
+  cv.style.left=Math.floor((r.width-w)/2)+'px'; cv.style.top=Math.floor(topPad+(availH-h)/2)+'px';
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(typeof layout==='function') layout();
+}
+window.addEventListener('resize',fit);
+function ptr(e){ var b=cv.getBoundingClientRect(); return {x:(e.clientX-b.left)*W/b.width, y:(e.clientY-b.top)*H/b.height}; }
+function onDown(handler, el){ (el||cv).addEventListener('pointerdown', function(e){ e.preventDefault(); handler(ptr(e), e); }); }
+function onMove(handler, el){ (el||cv).addEventListener('pointermove', function(e){ handler(ptr(e), e); }); }
+function onUp(handler, el){ (el||cv).addEventListener('pointerup', function(e){ handler(ptr(e), e); }); }
+
+
+var SX=92, SY=320, GRAV=560;
+var balloons=[], pebbles=[], parts=[], ballsLeft=5, round=1, hits=0, score=0, dragging=false, dragStart=null, dragNow=null, roundT=0, running=false, last=0, over=false, elapsed=0, TITLE, BLURB;
+var BCOL=['#FF6F61','#2EC4A6','#FACC15','#3B82F6','#F472B6'];
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function spawnBalloons(){
+  balloons=[];
+  var cols=3, rows=2;
+  var spots=[];
+  for(var r=0;r<rows;r++) for(var c=0;c<cols;c++) spots.push({x:270+c*130+(Math.random()*40-20), y:80+r*105+(Math.random()*30-15)});
+  shuffle(spots);
+  for(var i=0;i<spots.length;i++){
+    var golden=i===0 && Math.random()<0.5;
+    balloons.push({x:spots[i].x, baseY:spots[i].y, y:spots[i].y, r:golden?23:20+Math.random()*6, color:golden?'#FACC15':BCOL[i%BCOL.length], golden:golden, wob:Math.random()*6, popped:false});
+  }
+}
+function resetRun(){
+  spawnBalloons(); pebbles=[]; parts=[]; ballsLeft=5; round=1; hits=0; score=0; dragging=false; roundT=0; over=false; elapsed=0; setScore(0);
+}
+function dragVec(){
+  if(!dragStart || !dragNow) return {vx:0, vy:0, len:0};
+  var vx=dragStart.x-dragNow.x, vy=dragStart.y-dragNow.y, len=Math.hypot(vx,vy);
+  var k=Math.min(len,150)/150;
+  var sp=120+k*560;
+  return {vx:len? vx/len*sp:0, vy:len? vy/len*sp:0, len:len};
+}
+function launch(){
+  var v=dragVec();
+  if(v.len<12 || ballsLeft<=0) return;
+  pebbles.push({x:SX, y:SY, vx:v.vx, vy:v.vy, r:8, trail:[]});
+  ballsLeft--;
+  dragging=false; dragStart=null; dragNow=null;
+}
+function update(dt){
+  elapsed+=dt;
+  for(var i=0;i<balloons.length;i++){
+    var b=balloons[i]; b.y = b.baseY + Math.sin(elapsed*1.3+b.wob)*9;
+  }
+  for(var p=pebbles.length-1;p>=0;p--){
+    var pb=pebbles[p];
+    pb.vy += GRAV*dt; pb.x += pb.vx*dt; pb.y += pb.vy*dt;
+    pb.trail.push({x:pb.x,y:pb.y}); if(pb.trail.length>10) pb.trail.shift();
+    if(pb.x-pb.r<8){ pb.x=8+pb.r; pb.vx=Math.abs(pb.vx)*0.55; }
+    if(pb.x+pb.r>W-8){ pb.x=W-8-pb.r; pb.vx=-Math.abs(pb.vx)*0.55; }
+    if(pb.y-pb.r<8){ pb.y=8+pb.r; pb.vy=Math.abs(pb.vy)*0.55; }
+    for(var k=0;k<balloons.length;k++){
+      var bl=balloons[k]; if(bl.popped) continue;
+      if(Math.hypot(pb.x-bl.x, pb.y-bl.y) < bl.r+pb.r){
+        bl.popped=true; hits++; score += bl.golden?30:10; setScore(score);
+        for(var q=0;q<14;q++) parts.push({x:bl.x,y:bl.y,vx:(Math.random()-0.5)*280,vy:(Math.random()-0.5)*280,life:0.5,c:bl.golden?'#FACC15':bl.color});
+        pb.vx*=0.7; pb.vy*=0.8;
+      }
+    }
+    if(pb.y>H+30 || pb.x<-30 || pb.x>W+30){ pebbles.splice(p,1); }
+  }
+  // round end
+  if(ballsLeft<=0 && pebbles.length===0 && roundT<=0){
+    roundT=1.15;
+  }
+  if(roundT>0){
+    roundT-=dt;
+    if(roundT<=0){ round++; spawnBalloons(); ballsLeft=5; roundT=0; }
+  }
+  for(var z=parts.length-1;z>=0;z--){ var pt=parts[z]; pt.x+=pt.vx*dt; pt.y+=pt.vy*dt; pt.vy+=260*dt; pt.life-=dt; if(pt.life<=0) parts.splice(z,1); }
+}
+function draw(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#DFF6FF'); g.addColorStop(.6,'#FFF7E6'); g.addColorStop(1,'#E3F9EC');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // sun & clouds
+  ctx.save(); ctx.shadowColor='#FDE68A'; ctx.shadowBlur=24; ctx.fillStyle='#FDE68A'; ctx.beginPath(); ctx.arc(70,72,34,0,Math.PI*2); ctx.fill(); ctx.restore();
+  ctx.fillStyle='rgba(255,255,255,.8)'; ctx.beginPath(); ctx.ellipse(470,56,46,15,0,0,Math.PI*2); ctx.ellipse(506,48,26,12,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(260,40,36,12,0,0,Math.PI*2); ctx.fill();
+  // hills
+  ctx.fillStyle='#B8E6C8'; ctx.beginPath(); ctx.moveTo(0,H);
+  for(var x=0;x<=W;x+=20){ ctx.lineTo(x, 360 - 20*Math.sin(x/140)); }
+  ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+  // balloons
+  for(var i=0;i<balloons.length;i++){
+    var b=balloons[i]; if(b.popped) continue;
+    ctx.strokeStyle='rgba(37,66,60,.3)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(b.x, b.y+b.r); ctx.quadraticCurveTo(b.x+6, b.y+b.r+18, b.x, b.y+b.r+34); ctx.stroke();
+    var grd=ctx.createRadialGradient(b.x-b.r*0.3, b.y-b.r*0.35, b.r*0.15, b.x, b.y, b.r);
+    grd.addColorStop(0,lighten2(b.color,0.5)); grd.addColorStop(.6,b.color); grd.addColorStop(1,darken2(b.color,0.2));
+    ctx.save(); ctx.shadowColor=b.color; ctx.shadowBlur=10;
+    ctx.fillStyle=grd; ctx.beginPath(); ctx.ellipse(b.x, b.y, b.r*0.86, b.r, 0, 0, Math.PI*2); ctx.fill(); ctx.restore();
+    ctx.fillStyle='rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(b.x-b.r*0.3, b.y-b.r*0.35, b.r*0.2, b.r*0.13, -0.6, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle=rgbToHex(darken2(b.color,0.15)); ctx.beginPath(); ctx.moveTo(b.x-4, b.y+b.r); ctx.lineTo(b.x+4, b.y+b.r); ctx.lineTo(b.x, b.y+b.r+6); ctx.closePath(); ctx.fill();
+    if(b.golden){ ctx.fillStyle='#7A4A00'; ctx.font='800 11px "Segoe UI",Arial,sans-serif'; ctx.textAlign='center'; ctx.fillText('30', b.x, b.y+4); }
+  }
+  // slingshot
+  ctx.strokeStyle='#B45309'; ctx.lineWidth=9; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(SX, SY+8); ctx.lineTo(SX, SY+58); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(SX, SY+16); ctx.lineTo(SX-16, SY-12); ctx.moveTo(SX, SY+16); ctx.lineTo(SX+16, SY-12); ctx.stroke();
+  // rubber band & ball in sling when aiming
+  if(dragging && dragStart && dragNow){
+    var v=dragVec();
+    var nm=Math.min(150,dragVec().len);
+    var bx=SX, by=SY;
+    ctx.strokeStyle='#8B5A2B'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(SX-16,SY-12); ctx.lineTo(SX, SY); ctx.lineTo(SX+16,SY-12); ctx.stroke();
+    // trajectory preview
+    var px=SX, py=SY, pvx=v.vx, pvy=v.vy;
+    for(var t=0;t<14;t++){
+      pvx*=1; pvy+=GRAV*0.055; px+=pvx*0.055; py+=pvy*0.055;
+      if(py>H||px>W) break;
+      ctx.fillStyle='rgba(255,111,97,'+(0.75-t*0.045)+')'; ctx.beginPath(); ctx.arc(px,py,4-t*0.15,0,Math.PI*2); ctx.fill();
+    }
+    // band
+    ctx.strokeStyle='#8B5A2B'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(SX-16,SY-12); ctx.lineTo(dragNow.x, dragNow.y); ctx.lineTo(SX+16,SY-12); ctx.stroke();
+    ctx.fillStyle='#64748B'; ctx.beginPath(); ctx.arc(dragNow.x, dragNow.y, 8, 0, Math.PI*2); ctx.fill();
+  } else if(ballsLeft>0 && pebbles.length===0 && roundT<=0){
+    ctx.fillStyle='#64748B'; ctx.beginPath(); ctx.arc(SX, SY-2, 8, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(SX-2, SY-4, 2.5, 0, Math.PI*2); ctx.fill();
+  }
+  // pebbles in flight
+  for(var p=0;p<pebbles.length;p++){
+    var pb=pebbles[p];
+    for(var t2=0;t2<pb.trail.length;t2++){ ctx.globalAlpha=0.05+t2*0.03; ctx.fillStyle='#64748B'; ctx.beginPath(); ctx.arc(pb.trail[t2].x, pb.trail[t2].y, pb.r, 0, Math.PI*2); ctx.fill(); }
+    ctx.globalAlpha=1;
+    ctx.save(); ctx.shadowColor='rgba(30,79,69,.3)'; ctx.shadowBlur=6;
+    ctx.fillStyle='#64748B'; ctx.beginPath(); ctx.arc(pb.x, pb.y, pb.r, 0, Math.PI*2); ctx.fill(); ctx.restore();
+    ctx.fillStyle='rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(pb.x-2.5, pb.y-2.5, 3, 0, Math.PI*2); ctx.fill();
+  }
+  // particles
+  for(var q=0;q<parts.length;q++){ var pt=parts[q]; ctx.globalAlpha=Math.max(0,pt.life*2); ctx.fillStyle=pt.c; ctx.beginPath(); ctx.arc(pt.x,pt.y,4,0,Math.PI*2); ctx.fill(); }
+  ctx.globalAlpha=1;
+  // info
+  ctx.fillStyle='rgba(255,255,255,.8)'; roundR19(16, 52, 150, 66, 16); ctx.fill();
+  ctx.fillStyle='#25423C'; ctx.font='800 14px "Segoe UI",Arial,sans-serif'; ctx.textAlign='left';
+  ctx.fillText('Round '+round, 30, 76);
+  ctx.font='700 12px "Segoe UI",Arial,sans-serif'; ctx.fillStyle='#5C6F69';
+  ctx.fillText('Pebbles left: '+ballsLeft+' · Popped '+hits, 30, 98);
+  ctx.textAlign='right'; ctx.fillStyle='#5C6F69'; ctx.font='700 12px "Segoe UI",Arial,sans-serif';
+  ctx.fillText('Drag back from the sling & release', W-12, 20);
+  if(roundT>0){
+    ctx.fillStyle='rgba(255,255,255,.9)'; roundR19(210, 160, 220, 66, 18); ctx.fill();
+    ctx.fillStyle='#25423C'; ctx.font='800 17px "Segoe UI",Arial,sans-serif'; ctx.textAlign='center';
+    ctx.fillText('Round '+round+' complete!', 320, 186);
+    ctx.font='700 12px "Segoe UI",Arial,sans-serif'; ctx.fillStyle='#5C6F69';
+    ctx.fillText('Fresh balloons incoming…', 320, 208);
+  }
+}
+function lighten2(hex,t){ var r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16); return 'rgb('+Math.round(r+(255-r)*t)+','+Math.round(g+(255-g)*t)+','+Math.round(b+(255-b)*t)+')'; }
+function darken2(hex,t){ var r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16); return 'rgb('+Math.round(r*(1-t))+','+Math.round(g*(1-t))+','+Math.round(b*(1-t))+')'; }
+function rgbToHex(s){ var m=s.match(/\d+/g); if(!m) return s; return 'rgb('+m[0]+','+m[1]+','+m[2]+')'; }
+function roundR19(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function layout(){ draw(); }
+cv.addEventListener('pointerdown', function(e){ e.preventDefault(); if(!running||paused||roundT>0) return; if(ballsLeft<=0||pebbles.length>0) return; var q=ptr(e); dragging=true; dragStart={x:q.x,y:q.y}; dragNow={x:q.x,y:q.y}; });
+cv.addEventListener('pointermove', function(e){ if(!dragging) return; var q=ptr(e); dragNow={x:q.x,y:q.y}; });
+cv.addEventListener('pointerup', function(e){ if(!dragging) return; var q=ptr(e); dragNow={x:q.x,y:q.y}; launch(); });
+cv.addEventListener('pointercancel', function(){ dragging=false; dragStart=null; dragNow=null; });
+function loop(ts){
+  if(!last) last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000); last=ts;
+  if(running && !paused) update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+function startGame(){
+  resetRun(); overlayEl.querySelector('h1').textContent='Balloon Sling'; overlayEl.querySelector('p').textContent=BLURB; $('startBtn').textContent='Start';
+  running=true;
+}
+function restartGame(){ overlayEl.classList.add('hide'); startGame(); }
+resetRun();
+fit(); requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>

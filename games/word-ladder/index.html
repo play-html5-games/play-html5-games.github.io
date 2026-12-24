@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Word Ladder — playable game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFF9F6;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#25423C;-webkit-user-select:none;user-select:none;touch-action:none}
+#cm-app{position:fixed;inset:0;overflow:hidden;background:#FFF9F6}
+#stage{position:absolute;inset:0;overflow:hidden}
+#stage canvas{position:absolute;display:block;cursor:pointer}
+#cm-dock{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;padding:5px 7px 5px 14px;border-radius:999px;background:rgba(255,255,255,.93);border:1px solid rgba(46,196,166,.3);box-shadow:0 3px 10px rgba(30,79,69,.14);pointer-events:none;max-width:calc(100vw - 12px)}
+#cm-dock .cm-title{font-size:.76rem;font-weight:800;color:#1E4F45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28vw}
+#cm-dock .cm-stat{font-size:.72rem;font-weight:700;color:#1E4F45;white-space:nowrap;opacity:.85}
+#cm-dock .cm-stat b{font-weight:800;opacity:1}
+#cm-dock button{pointer-events:auto;border:0;border-radius:999px;padding:5px 10px;font:inherit;font-size:.68rem;font-weight:800;background:#1E4F45;color:#fff;cursor:pointer;white-space:nowrap}
+#cm-dock button:active{transform:scale(.94)}
+.cm-btn{border:0;border-radius:999px;padding:13px 30px;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;background:#FF6F61;color:#FFFFFF;box-shadow:0 8px 20px rgba(255,111,97,.35)}
+.cm-btn:active{transform:scale(.96)}
+#overlay{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:70px 18px 24px;background:linear-gradient(180deg, rgba(255,249,246,.95), rgba(234,250,243,.94))}
+#overlay.hide{display:none}
+#overlay h1{margin:0;font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.05;color:#1E4F45}
+#overlay p{margin:0;max-width:470px;font-size:.9rem;line-height:1.5;color:#5C6F69}
+#pauseOverlay{position:absolute;inset:0;z-index:15;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(37,66,60,.5);color:#fff;text-align:center}
+#pauseOverlay.show{display:flex}
+#pauseOverlay strong{font-size:1.5rem}
+
+#stage{display:flex;align-items:center;justify-content:center;background:linear-gradient(170deg,#E0F7FF 0%,#E7F9EF 55%,#FFF3E4 100%)}
+#wlwrap{display:flex;flex-direction:column;align-items:center;gap:8px;padding:48px 10px 10px;width:100%}
+#wlsub{font-size:.8rem;font-weight:800;color:#5C6F69}
+#wlpair{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 16px;box-shadow:0 6px 16px rgba(30,79,69,.1);font-weight:800;font-size:1.1rem;letter-spacing:.08em}
+#wlstart{color:#2EC4A6}#wlgoal{color:#FF6F61}#wlarrow{color:#9AB5AE}
+#wlladder{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:min(94vw,440px);min-height:34px}
+.wlstep{display:inline-flex;padding:5px 9px;border-radius:9px;background:#fff;border:2px solid #E5DAC8;font-weight:800;font-size:.9rem;letter-spacing:.08em}
+.wlstep.start{border-color:#2EC4A6;color:#1E8F7A}
+.wlstep.goal{border-color:#FF6F61;color:#E2594B}
+.wlstep.new{border-color:#F59E0B;background:#FFF7E6}
+.wlstep b{color:#FF6F61}
+#wlrow{display:flex;gap:6px;width:min(94vw,420px)}
+#wlin{flex:1;min-width:0;border:2px solid #E5DAC8;border-radius:12px;padding:10px 12px;font:inherit;font-size:1rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#25423C;background:#fff;outline:none}
+#wlin:focus{border-color:#2EC4A6;box-shadow:0 0 0 3px rgba(46,196,166,.2)}
+#wlgo{border:0;border-radius:12px;padding:0 16px;background:#2EC4A6;color:#fff;font:inherit;font-weight:800;font-size:.86rem;cursor:pointer}
+#wlhint{border:0;border-radius:12px;padding:0 12px;background:#fff;border:2px solid #E5DAC8;color:#25423C;font:inherit;font-weight:800;font-size:.8rem;cursor:pointer}
+#wlmsg{min-height:20px;font-size:.82rem;font-weight:800;color:#5C6F69;text-align:center;max-width:92vw}
+#wlmsg.good{color:#15803D}
+#wlmsg.bad{color:#B91C1C}
+</style>
+</head>
+<body>
+<div id="cm-app">
+  <div id="stage">
+
+<div id="wlwrap">
+  <div id="wlsub">Ladder 1 · Par 4</div>
+  <div id="wlpair"><span id="wlstart">COLD</span><span id="wlarrow">→</span><span id="wlgoal">WARM</span></div>
+  <div id="wlladder"></div>
+  <div id="wlrow">
+    <input id="wlin" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4" placeholder="4-letter word…">
+    <button type="button" id="wlgo">Step</button>
+    <button type="button" id="wlhint">Hint</button>
+  </div>
+  <div id="wlmsg">Type a word that differs by exactly one letter.</div>
+</div>
+  </div>
+  <div id="cm-dock">
+    <span class="cm-title">Word Ladder</span>
+    <span class="cm-stat">Score <b id="score">0</b></span>
+    <span class="cm-stat">Best <b id="best">0</b></span>
+    <button type="button" id="pauseBtn">Pause</button>
+    <button type="button" id="restartBtn">Restart</button>
+  </div>
+  <div id="overlay">
+    <h1>Word Ladder</h1>
+    <p>Change exactly one letter at a time to climb from the first word to the target word. Every rung must be a real four-letter word.</p>
+    <button type="button" id="startBtn" class="cm-btn">Start</button>
+  </div>
+  <div id="pauseOverlay"><strong>Paused</strong><button type="button" id="resumeBtn" class="cm-btn">Resume</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=640,H=400;
+var $=function(id){return document.getElementById(id)};
+var scoreEl=$('score'),bestEl=$('best'),overlayEl=$('overlay'),pauseOverlay=$('pauseOverlay'),pauseBtn=$('pauseBtn');
+var paused=false;
+var cmKey='gx_word-ladder_best';
+function cmBest(){ try{ return Number(localStorage.getItem(cmKey)||0)||0; }catch(e){ return 0; } }
+function setScore(v){ scoreEl.textContent=v; var b=cmBest(); if(v>b){ try{ localStorage.setItem(cmKey,String(v)); }catch(e){} b=v; } bestEl.textContent=b; }
+var cmPauseCb=null;
+function setPaused(v){ paused=!!v; pauseOverlay.classList.toggle('show',paused); pauseBtn.textContent=paused?'Resume':'Pause'; if(cmPauseCb) cmPauseCb(paused); }
+pauseBtn.addEventListener('click',function(){ setPaused(!paused); });
+$('resumeBtn').addEventListener('click',function(){ setPaused(false); });
+$('restartBtn').addEventListener('click',function(){ setPaused(false); if(typeof restartGame==='function') restartGame(); });
+$('startBtn').addEventListener('click',function(){ overlayEl.classList.add('hide'); if(typeof startGame==='function') startGame(); });
+bestEl.textContent=cmBest();
+
+
+var DICT=('able ache acid acre arch army arts auto axis baby back bake bald ball band bank bare bark barn base bath bead bean bear beat bell belt bend best bike bill bird bite blow blue boat body boil bold bolt bond bone book boot bore born boss both bowl bulb burn busy cafe cake calm camp cane cape card care cart case cash cast cave cell cent chat chef chin chip city clap clay clip club clue coal coat code coin cold comb come cook cool cope copy cord core cork corn cost crew crop crow cube cure curl cute dare dark dart dash data date dawn dead deal dear debt deck deer dent desk dial dice diet dirt dish disk dive dock doll dome door dose dove down drag draw drop drum duck duel duke dune dusk dust duty each earn ease east easy echo edge edit else emit epic even ever evil exam exit face fact fade fail fair fake fall fame farm fast fate fear feat feed feel fern feet file fill film find fine fire firm fish fist five flag flat flip flow foam fold folk fond food foot fork form fort four free frog from fuel full fund fuse gain game gate gave gaze gear gift girl give glad glow glue goal goat gold golf gone good gown grab gram gray grew grid grim grin grip grow gulf gull gust hail hair hale half hall halo hand hang hard hare harm harp hate haul hawk haze head heal heap hear heat heel heir held help herb herd here hero hide high hike hill hint hire hive hold hole holy home hood hook hoop hope horn hose host hour howl huge hull hunt hurt icon idea idle idol inch info into iron item jade jail jazz jean jeep join joke jolt jump june junk just keen keep kept kick kind king kiss kite knee knew knit knob knot know lace lack lady laid lake lamb lamp land lane last late lawn lead leaf leak lean leap left lend lens less liar lick life lift like lily limb lime line link lion list live load loaf loan lock loft logo lone long look loom loop lord lose loss lost loud love luck lung lure made maid mail main make male malt many mare mask mass mast mate maze meal mean meat melt memo mend menu mere mesh mild mile milk mill mind mine mint miss mist mode mold mole monk mood moon more moss most mote moth move much mule muse must myth nail name navy near neat neck need nest news newt next nice nine node none noon norm nose note noun open oral orca oven over pace pack pact page paid pail pain pair pale palm park part pass past path pave pawn peak pear peat peck peek peel peer pelt perk pest pick pier pile pine pink pint pipe plan play plea plot plow plug plum plus poem poet pole poll polo pond pony pool poor pore pork port pose post pour pray prey prop pull pulp pump pure push quit quiz race rack raft rage raid rail rain rake ramp rang rank rare rash rate rave read real reap rear reed reef reel rein rely rent rest rice rich ride rift rind ring rink ripe rise risk road roam roar robe rock rode role roll roof room root rope rose ruin rule rush rust sage said sail sale salt same sand sane sang sash save scan scar seal seam seat seed seek seem seen self sell send sent shed ship shoe shop shot shut sick side sigh sign silk sing sink site size skin skip slab slam slap sled slid slim slip slot slow snap snow soak soap soar sock soda soft soil sold sole some song soon sort soul soup sour span spar spin spit spot star stay stem step stew stir stop stud such suit sung sure swan swap sway swim tail take tale talk tall tame tank tape tart task team tear tell tend tent term test text than that thaw them then they thin this thud tide tidy tied tier tile tilt time tiny tire toad toil told tone took tool tore torn toss town tram tray tree trek trim trio trip true tube tuck tuna tune tusk twig twin type unit upon urge used user vain vale vane vary vase vast veil vein vent verb very vest view vine visa vote wade wage wait wake walk wall wand wane want ward ware warm warn warp wash wasp wave weak wear weed week weep weld well went wept were west what when whip whom wick wide wife wild will wind wine wing wink wipe wire wise wish with woke wolf wood wool word wore work worm worn wove wrap wren yarn yawn year yell yoga yoke your zero zest zinc zone').split(' ');
+var WIDX={};
+for(var wi=0; wi<DICT.length; wi++){ var ww=DICT[wi]; for(var wk=0; wk<4; wk++){ var kk=ww.slice(0,wk)+'_'+ww.slice(wk+1); (WIDX[kk]=WIDX[kk]||[]).push(ww); } }
+var msgEl=$('wlmsg'), ladderEl=$('wlladder');
+var startW='', goalW='', steps=[], par=0, ladderNo=1, solvedLadders=0, score=0, busy=false, hintUsed=false, running=false;
+function neighbours(w, list){
+  var out=[];
+  for(var k=0;k<4;k++){
+    var key=w.slice(0,k)+'_'+w.slice(k+1), arr=WIDX[key]||[];
+    for(var j=0;j<arr.length;j++){ if(arr[j]!==w && out.indexOf(arr[j])<0) out.push(arr[j]); }
+  }
+  return out;
+}
+function bfs(from, to, banned){
+  var q=[from], prev={}; prev[from]=null;
+  while(q.length){
+    var cur=q.shift();
+    if(cur===to){
+      var path=[], x=to; while(x){ path.unshift(x); x=prev[x]; }
+      return path;
+    }
+    var nb=neighbours(cur, DICT);
+    for(var i=0;i<nb.length;i++){
+      var v=nb[i]; if(v in prev) continue; if(banned && banned[v]) continue;
+      prev[v]=cur; q.push(v);
+    }
+  }
+  return null;
+}
+function newLadder(){
+  for(var attempt=0; attempt<120; attempt++){
+    var s=DICT[Math.floor(Math.random()*DICT.length)];
+    // BFS levels from s to find a target 3-5 steps away
+    var dist={}, q=[s]; dist[s]=0; var far=[];
+    while(q.length && far.length<40){
+      var cur=q.shift();
+      if(dist[cur]>=3 && dist[cur]<=5) far.push(cur);
+      if(dist[cur]>=5) continue;
+      var nb=neighbours(cur, DICT);
+      for(var i=0;i<nb.length;i++){ if(!(nb[i] in dist)){ dist[nb[i]]=dist[cur]+1; q.push(nb[i]); } }
+    }
+    if(far.length){
+      var t=far[Math.floor(Math.random()*far.length)];
+      startW=s; goalW=t; par=dist[t];
+      steps=[{w:s, changed:''}]; busy=false; hintUsed=false;
+      msgEl.className=''; msgEl.textContent='Change one letter at a time to reach '+goalW.toUpperCase()+'.';
+      renderWl(); return;
+    }
+  }
+}
+function renderWl(){
+  $('wlstart').textContent=startW.toUpperCase();
+  $('wlgoal').textContent=goalW.toUpperCase();
+  $('wlsub').textContent='Ladder '+ladderNo+' · Par '+par+' · Steps '+(steps.length-1);
+  var h='';
+  for(var i=0;i<steps.length;i++){
+    var st=steps[i];
+    var cls='wlstep';
+    if(i===0) cls+=' start';
+    if(i===steps.length-1 && i!==0) cls+=' new';
+    var word='';
+    for(var k=0;k<4;k++){ word += (st.changed[k]==='1') ? '<b>'+st.w[k].toUpperCase()+'</b>' : st.w[k].toUpperCase(); }
+    h+='<span class="'+cls+'">'+word+'</span>';
+  }
+  ladderEl.innerHTML=h;
+}
+function submit(){
+  if(!running || paused || busy) return;
+  var inp=$('wlin'), w=(inp.value||'').toLowerCase().replace(/[^a-z]/g,'');
+  if(w.length!==4){ msgEl.className='bad'; msgEl.textContent='Type a four-letter word.'; return; }
+  if(DICT.indexOf(w)<0){ msgEl.className='bad'; msgEl.textContent='"'+w+'" is not in the word list.'; return; }
+  var last=steps[steps.length-1].w;
+  var diff=0, mask=''; for(var k=0;k<4;k++){ var d=w[k]!==last[k]; if(d) diff++; mask+=d?'1':'0'; }
+  if(diff!==1){ msgEl.className='bad'; msgEl.textContent='Change exactly ONE letter from '+last.toUpperCase()+'.'; return; }
+  for(var i=0;i<steps.length;i++){ if(steps[i].w===w){ msgEl.className='bad'; msgEl.textContent='You already used '+w.toUpperCase()+'.'; return; } }
+  steps.push({w:w, changed:mask});
+  score+=10; setScore(score);
+  inp.value=''; msgEl.className='good'; msgEl.textContent='Step up! +10 points';
+  if(w===goalW){
+    busy=true; solvedLadders++;
+    score+=80; setScore(score);
+    msgEl.textContent='You reached '+goalW.toUpperCase()+' in '+(steps.length-1)+' steps! +80 bonus';
+    renderWl();
+    setTimeout(function(){ ladderNo++; newLadder(); }, 1300);
+    return;
+  }
+  renderWl();
+  try{ inp.focus(); }catch(e){}
+}
+function hint(){
+  if(!running || paused || busy) return;
+  var last=steps[steps.length-1].w;
+  var banned={}; for(var i=0;i<steps.length;i++) banned[steps[i].w]=1; banned[last]=0;
+  var path=bfs(last, goalW, banned);
+  if(!path || path.length<2) return;
+  var next=path[1];
+  score=Math.max(0, score-5); setScore(score);
+  msgEl.className='';
+  msgEl.textContent='Hint: try '+next.toUpperCase()+' (shortest route is '+par+' steps; hint costs 5).';
+}
+$('wlgo').addEventListener('click', function(){ submit(); });
+$('wlhint').addEventListener('click', function(){ hint(); });
+document.addEventListener('keydown', function(e){ if(e.key==='Enter' && running && !paused){ submit(); } });
+function startGame(){ running=true; ladderNo=1; solvedLadders=0; score=0; setScore(0); newLadder(); try{ $('wlin').focus(); }catch(e){} }
+function restartGame(){ overlayEl.classList.add('hide'); startGame(); }
+
+})();
+</script>
+</body>
+</html>

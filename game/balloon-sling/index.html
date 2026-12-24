@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balloon Sling — Free Slingshot Popping Game | CoralMint</title>
+<meta name="description" content="Play Balloon Sling free: drag back to stretch the slingshot, follow the dotted arc and pop floating balloons. Five pebbles per round.">
+<link rel="canonical" href="https://play-html5-games.github.io/game/balloon-sling/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="CoralMint">
+<meta property="og:title" content="Balloon Sling — Free Slingshot Popping Game | CoralMint">
+<meta property="og:description" content="Play Balloon Sling free: drag back to stretch the slingshot, follow the dotted arc and pop floating balloons. Five pebbles per round.">
+<meta property="og:url" content="https://play-html5-games.github.io/game/balloon-sling/">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F1F7F4">
+<link rel="icon" type="image/svg+xml" href="/img/logo.svg">
+<link rel="stylesheet" href="/css/site.css">
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){ window.dataLayer.push(arguments); }
+gtag('consent', 'default', {
+  ad_storage: 'denied',
+  ad_user_data: 'denied',
+  ad_personalization: 'denied',
+  analytics_storage: 'denied',
+  functionality_storage: 'granted',
+  security_storage: 'granted',
+  wait_for_update: 500
+});
+</script>
+<script>
+(function () {
+  if (window.location.hostname !== 'play-html5-games.github.io') { return; }
+  var ga = document.createElement('script');
+  ga.async = true;
+  ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-H73WMMVBEY';
+  document.head.appendChild(ga);
+  gtag('js', new Date());
+  gtag('config', 'G-H73WMMVBEY');
+})();
+</script>
+<meta property="og:image" content="https://play-html5-games.github.io/img/covers/balloon-sling.webp">
+</head>
+<body class="page-game">
+<a class="cm-skip" href="#main">Skip to main content</a>
+<div class="cm-consent" id="cm-consent" role="region" aria-label="Cookie choices" hidden>
+  <div class="cm-consent-in">
+    <p><strong>Your privacy choices.</strong> We store only what is needed to remember this choice. If you accept, we may also use optional analytics and advertising cookies, including Google AdSense cookies, to keep these free casual games running. Read the <a href="/privacy/">Privacy Policy</a>.</p>
+    <div class="cm-consent-btns">
+      <button type="button" class="cm-btn cm-btn-soft" data-consent-choice="essential">Essential only</button>
+      <button type="button" class="cm-btn cm-btn-coral" data-consent-choice="all">Accept all</button>
+    </div>
+  </div>
+</div>
+
+<header class="cm-topbar">
+  <a class="cm-brand" href="/" aria-label="CoralMint home">
+    <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="28" height="28">
+    <span class="cm-brand-name"><span class="cm-brand-coral">Coral</span><span class="cm-brand-mint">Mint</span></span>
+  </a>
+  <form class="cm-search" role="search" data-cm-search-form>
+    <svg class="cm-search-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <input class="cm-search-input" type="search" name="q" placeholder="Search games" aria-label="Search games" autocomplete="off" spellcheck="false" data-cm-search>
+  </form>
+  <button type="button" class="cm-catbtn" data-cm-sheet-open aria-controls="cm-sheet" aria-expanded="false" aria-label="Open categories">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    <span class="cm-catbtn-label">Categories</span>
+  </button>
+</header>
+
+<div class="cm-sheet" id="cm-sheet" hidden role="dialog" aria-modal="true" aria-label="Browse categories">
+  <div class="cm-sheet-backdrop" data-cm-sheet-close></div>
+  <div class="cm-sheet-panel">
+    <div class="cm-sheet-head">
+      <p class="cm-sheet-title">Browse categories</p>
+      <button type="button" class="cm-sheet-close" data-cm-sheet-close aria-label="Close categories">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <nav class="cm-sheet-list" aria-label="Categories">
+      <a class="cm-sheet-row cm-sheet-row-all" href="/#games" data-cm-chip-link="all">
+        <span class="cm-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+        <span class="cm-sheet-name">All games</span>
+        <span class="cm-sheet-go" aria-hidden="true">→</span>
+      </a>
+      <a class="cm-sheet-row" href="/category/toss-and-aim/" data-cm-chip-link="toss-and-aim">
+  <span class="cm-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 10c3 2 11 2 14 0M9 20l3-3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+  <span class="cm-sheet-name">Toss &amp; Aim</span>
+  <span class="cm-sheet-go" aria-hidden="true">→</span>
+</a>
+<a class="cm-sheet-row" href="/category/balance-and-bounce/" data-cm-chip-link="balance-and-bounce">
+  <span class="cm-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="4" y="15" width="16" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="6" y="10" width="12" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="5" width="6" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+  <span class="cm-sheet-name">Balance &amp; Bounce</span>
+  <span class="cm-sheet-go" aria-hidden="true">→</span>
+</a>
+<a class="cm-sheet-row" href="/category/word-play/" data-cm-chip-link="word-play">
+  <span class="cm-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 10h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+  <span class="cm-sheet-name">Word Play</span>
+  <span class="cm-sheet-go" aria-hidden="true">→</span>
+</a>
+
+      <a class="cm-sheet-row" href="/about/"><span class="cm-sheet-name">About CoralMint</span><span class="cm-sheet-go" aria-hidden="true">→</span></a>
+      <a class="cm-sheet-row" href="/contact/"><span class="cm-sheet-name">Contact</span><span class="cm-sheet-go" aria-hidden="true">→</span></a>
+    </nav>
+  </div>
+</div>
+
+<button type="button" class="cm-fab" data-cm-sheet-open aria-controls="cm-sheet" aria-expanded="false" aria-label="Browse categories">
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+  <span>Categories</span>
+</button>
+
+<main id="main" class="cm-main">
+<nav class="cm-crumbs" aria-label="Breadcrumb"><a class="cm-crumb" href="/">Home</a><span class="cm-crumb-dot" aria-hidden="true">·</span>
+<a class="cm-crumb" href="/category/toss-and-aim/">Toss &amp; Aim</a><span class="cm-crumb-dot" aria-hidden="true">·</span>
+<span class="cm-crumb cm-crumb-now" aria-current="page">Balloon Sling</span>
+</nav>
+
+<header class="cm-playshead">
+  <p class="cm-playshead-kicker">Toss &amp; Aim · Easy to learn</p>
+  <h1 class="cm-playshead-title">Balloon Sling</h1>
+  <p class="cm-playshead-lede">A pastel slingshot toy: pull back to aim your pebble, watch the dotted flight arc and pop as many floating balloons as you can.</p>
+</header>
+
+<section class="game-stage cm-stage" aria-label="Play Balloon Sling" data-cm-slug="balloon-sling">
+  <div class="cm-stage-bar">
+    <span class="cm-stage-pill">Free to play · No download</span>
+    <button type="button" class="cm-btn cm-btn-soft cm-btn-sm" data-game-reload>Play again</button>
+    <a class="cm-btn cm-btn-soft cm-btn-sm" href="/games/balloon-sling/index.html" target="_blank" rel="noopener">Full screen <span aria-hidden="true">↗</span></a>
+  </div>
+  <div class="game-frame">
+    <iframe src="/games/balloon-sling/index.html" title="Play Balloon Sling online" loading="eager" allowfullscreen></iframe>
+  </div>
+  <p class="cm-stage-hint">Tap or click inside the game to start. Use the buttons above to reload or open it full screen.</p>
+</section>
+
+<article id="game-article" class="cm-article">
+<section>
+<h2>What Is Balloon Sling?</h2>
+<p>Balloon Sling is a pastel sky full of floating balloons and a trusty wooden slingshot. Six glossy balloons bob gently in the air on the right side of the screen in coral, teal, yellow, blue and pink, each with a little knot and a curly string. A slingshot sits at the bottom left with a pebble ready in its pouch. Your job is to pull back, aim and fire the pebble across the sky to pop as many balloons as you can with a round of five pebbles.</p>
+<p>The game feels delightfully tactile. As you drag backwards, the rubber band stretches, a dotted trajectory arc curls out from the slingshot showing exactly where the pebble will fly, and a preview ball tracks your pull. Let go and the pebble arcs through the air under real gravity, popping balloons with a burst of colour and a puff of rubbery shards. Sometimes a golden balloon worth thirty points floats among the rest. The colours are soft and bright, the hills are mint green and the whole scene is designed to feel like a sunny afternoon in a park.</p>
+</section>
+<section>
+<h2>How to Play &amp; Controls</h2>
+<p>Press anywhere on the canvas and drag backwards to pull the slingshot. Your drag vector is reversed to determine the launch direction — pulling down and left fires up and right. The dotted preview arc shows the projectile path, updating as you move. Release your finger or mouse button to launch the pebble from the slingshot with a velocity proportional to how far you pulled, up to a maximum.</p>
+<table class="controls-table">
+<thead><tr><th scope="col">Input</th><th scope="col">Action</th></tr></thead>
+<tbody><tr><td>Press and drag back on the canvas</td><td>Stretch the slingshot and aim — the flight preview dots show the path</td></tr><tr><td>Release</td><td>Fire the pebble in the direction opposite your pull</td></tr><tr><td>Pause / Restart buttons</td><td>Freeze the scene or reset the rounds and score</td></tr></tbody>
+</table>
+<p>Each popped balloon is worth ten points, or thirty if it is golden. The pebble keeps flying after a hit, so a single shot can sweep through more than one balloon. When all five pebbles have been used and the last one has finished its flight, the round ends and a fresh set of six balloons appears one second later. The round number, pebbles left and popped total are shown in the top-left card, while the header keeps your best score with Pause and Restart.</p>
+</section>
+<section>
+<h2>Strategy Tips</h2>
+<ul>
+<li><strong>Use the preview arc.</strong> The dotted trajectory makes aiming almost scientific. Move your finger slowly and watch the dots until the arc passes right through your target balloon.</li>
+<li><strong>Aim for clusters.</strong> Balloons that overlap on screen are ideal targets. A pebble that cuts through two or three balloons in a row is far more efficient than picking them off one at a time.</li>
+<li><strong>Pull back further than you think.</strong> Gravity is strong enough that short pulls fall out of the sky quickly. A long pull gives a flatter, faster arc that reaches the far balloons.</li>
+<li><strong>Try a low line.</strong> Firing almost straight across the bottom of the balloon field means the pebble spends less time rising and falling, making its path easier to predict.</li>
+<li><strong>Prioritise the golden balloon.</strong> Thirty points is three times a normal balloon, so if it is in range, aim for it first even if you miss a neighbour.</li>
+<li><strong>Take your time.</strong> There is no timer on a shot. You can drag, adjust, release and even cancel a pull by dragging back right over the slingshot if the arc looks wrong.</li>
+</ul>
+<p>Balloon Sling is easy to pick up and endlessly satisfying to master. The gentle bobbing of the balloons adds a touch of timing to every shot, and the high arcs look beautiful against the pastel sky. Try to clear an entire round of six balloons using four pebbles or fewer, then see how many points you can stack in five rounds.</p>
+</section>
+<section>
+<h2>Frequently Asked Questions</h2>
+<div class="cm-bubbles"><div class="faq-item"><h3>How do I aim the slingshot?</h3><p>Press anywhere and drag backwards. The further you pull, up to a maximum stretch, the more power the pebble gets. Release to fire.</p></div><div class="faq-item"><h3>How many pebbles do I get?</h3><p>Five per round. When all five have been used and the last one has landed, a fresh set of six balloons floats into the sky.</p></div><div class="faq-item"><h3>What is the golden balloon worth?</h3><p>A golden balloon with a thirty printed on it is worth thirty points instead of the usual ten.</p></div><div class="faq-item"><h3>Can one pebble pop several balloons?</h3><p>Yes — the pebble keeps flying after a hit, so a good line through a cluster can pop two or three balloons in one shot.</p></div></div>
+
+</section>
+<section>
+<h2>License &amp; Attribution</h2>
+<div class="cm-credit">
+  <p class="attribution">Balloon Sling is an original CoralMint game. The slingshot drag mechanics, projectile gravity, trajectory preview, balloon spawning, popping and round system were written from scratch in plain JavaScript and canvas for this page. No third-party libraries, images or audio files are included, and the game is released under the MIT licence.</p>
+  <p class="attribution-meta"><strong>License:</strong> MIT · <strong>Developer:</strong> CoralMint Studio · <strong>Source:</strong> Original single-file HTML5 casual game made in-house for CoralMint with plain JavaScript and canvas (no third-party libraries, images or audio files). · <strong>Released:</strong> 2026</p>
+  <p class="attribution-links">Read our <a href="/about/">editorial and licensing standards</a> or see our <a href="/dmca/">DMCA &amp; copyright policy</a>.</p>
+</div>
+
+</section>
+<p class="byline">Written and tested by the CoralMint editorial team. Last reviewed 24 December 2026.</p>
+
+</article>
+
+<div class="ad-gap" aria-hidden="true"></div>
+<aside class="ad-slot ad-slot--reserved" aria-label="Advertisement" data-ad-status="reserved">
+  <span class="ad-label">Advertisement</span>
+  <p class="ad-note">Ad space is reserved here. No advertising scripts are loaded while this site is under review.</p>
+</aside>
+
+<section class="cm-related" aria-label="More games">
+  <h2 class="cm-shelf-title">More Toss &amp; Aim games</h2>
+  <div class="cm-board">
+    <article class="cm-card cm-card-toss-and-aim" data-cm-card data-cat="toss-and-aim" data-search="Basket Toss Toss &amp; Aim Toss &amp; Aim Pull back a slingshot and sink basketball shots across ten tries per round. Easy to learn">
+  <a class="cm-card-link" href="/game/basket-toss/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/basket-toss.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+    </span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Basket Toss</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Toss &amp; Aim</span>
+        <span class="cm-card-time" title="Typical round: about 1 min">&asymp;1 min</span>
+      </span>
+    </span>
+  </a>
+</article>
+<article class="cm-card cm-card-toss-and-aim" data-cm-card data-cat="toss-and-aim" data-search="Canyon Flip Race Toss &amp; Aim Toss &amp; Aim A 2D physics stunt race: hold right for gas and left to brake, launch off desert ramps and spin front or back flips for bonus points. Medium">
+  <a class="cm-card-link" href="/game/canyon-flip-race/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/canyon-flip-race.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+    </span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Canyon Flip Race</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Toss &amp; Aim</span>
+        <span class="cm-card-time" title="Typical round: about 2 min">&asymp;2 min</span>
+      </span>
+    </span>
+  </a>
+</article>
+<article class="cm-card cm-card-toss-and-aim" data-cm-card data-cat="toss-and-aim" data-search="Catapult Castle Toss &amp; Aim Toss &amp; Aim Launch a ball from a catapult and topple three block castles with limited shots. Medium">
+  <a class="cm-card-link" href="/game/catapult-castle/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/catapult-castle.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+    </span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Catapult Castle</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Toss &amp; Aim</span>
+        <span class="cm-card-time" title="Typical round: about 2 min">&asymp;2 min</span>
+      </span>
+    </span>
+  </a>
+</article>
+<article class="cm-card cm-card-toss-and-aim" data-cm-card data-cat="toss-and-aim" data-search="Soft Lander Toss &amp; Aim Toss &amp; Aim Rotate and thrust a tiny lander onto glowing pads with a gentle touchdown. Medium">
+  <a class="cm-card-link" href="/game/soft-lander/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/soft-lander.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+    </span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Soft Lander</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Toss &amp; Aim</span>
+        <span class="cm-card-time" title="Typical round: about 1 min">&asymp;1 min</span>
+      </span>
+    </span>
+  </a>
+</article>
+
+  </div>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Balloon Sling", "description": "Play Balloon Sling free: drag back to stretch the slingshot, follow the dotted arc and pop floating balloons. Five pebbles per round.", "url": "https://play-html5-games.github.io/game/balloon-sling/", "image": "https://play-html5-games.github.io/img/covers/balloon-sling.webp", "genre": "Toss & Aim", "gamePlatform": ["Web browser", "Mobile web browser"], "operatingSystem": "Any modern browser (HTML5)", "applicationCategory": "Game", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "CoralMint", "url": "https://play-html5-games.github.io/"}, "author": {"@type": "Organization", "name": "CoralMint Studio"}, "datePublished": "2026-12-24", "dateModified": "2026-12-24"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I aim the slingshot?", "acceptedAnswer": {"@type": "Answer", "text": "Press anywhere and drag backwards. The further you pull, up to a maximum stretch, the more power the pebble gets. Release to fire."}}, {"@type": "Question", "name": "How many pebbles do I get?", "acceptedAnswer": {"@type": "Answer", "text": "Five per round. When all five have been used and the last one has landed, a fresh set of six balloons floats into the sky."}}, {"@type": "Question", "name": "What is the golden balloon worth?", "acceptedAnswer": {"@type": "Answer", "text": "A golden balloon with a thirty printed on it is worth thirty points instead of the usual ten."}}, {"@type": "Question", "name": "Can one pebble pop several balloons?", "acceptedAnswer": {"@type": "Answer", "text": "Yes — the pebble keeps flying after a hit, so a good line through a cluster can pop two or three balloons in one shot."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://play-html5-games.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Toss & Aim", "item": "https://play-html5-games.github.io/category/toss-and-aim/"}, {"@type": "ListItem", "position": 3, "name": "Balloon Sling", "item": "https://play-html5-games.github.io/game/balloon-sling/"}]}</script>
+
+</main>
+<footer class="cm-footer">
+  <div class="cm-footer-in">
+    <div class="cm-footer-brandcol">
+      <p class="cm-footer-brand">CoralMint</p>
+      <p class="cm-footer-blurb">CoralMint makes light-hearted HTML5 games that blend simple physics with word play — slingshot tosses, bouncy stackers, anagram puzzles and typing races — all free in your browser.</p>
+    </div>
+    <nav class="cm-footer-col" aria-label="Games">
+      <p class="cm-footer-title">Play</p>
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/#games">All games</a></li>
+        <li><a href="/category/toss-and-aim/">Toss &amp; Aim</a></li>
+<li><a href="/category/balance-and-bounce/">Balance &amp; Bounce</a></li>
+<li><a href="/category/word-play/">Word Play</a></li>
+
+      </ul>
+    </nav>
+    <nav class="cm-footer-col" aria-label="Info">
+      <p class="cm-footer-title">Say hello</p>
+      <ul>
+        <li><a href="/about/">About</a></li>
+        <li><a href="/contact/">Contact</a></li>
+        <li><a href="/privacy/">Privacy Policy</a></li>
+        <li><a href="/terms/">Terms of Use</a></li>
+        <li><a href="/dmca/">DMCA &amp; Copyright</a></li>
+        <li><button type="button" class="cm-footer-btn" data-consent-open>Cookie settings</button></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="cm-footer-base">
+    <p>© 2026 CoralMint · Original easy-play HTML5 games · <a href="/ads.txt">ads.txt</a></p>
+  </div>
+</footer>
+
+<script src="/js/site.js" defer></script>
+
+</body>
+</html>

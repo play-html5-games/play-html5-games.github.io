@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Plank Balance — playable game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFF9F6;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#25423C;-webkit-user-select:none;user-select:none;touch-action:none}
+#cm-app{position:fixed;inset:0;overflow:hidden;background:#FFF9F6}
+#stage{position:absolute;inset:0;overflow:hidden}
+#stage canvas{position:absolute;display:block;cursor:pointer}
+#cm-dock{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;padding:5px 7px 5px 14px;border-radius:999px;background:rgba(255,255,255,.93);border:1px solid rgba(46,196,166,.3);box-shadow:0 3px 10px rgba(30,79,69,.14);pointer-events:none;max-width:calc(100vw - 12px)}
+#cm-dock .cm-title{font-size:.76rem;font-weight:800;color:#1E4F45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28vw}
+#cm-dock .cm-stat{font-size:.72rem;font-weight:700;color:#1E4F45;white-space:nowrap;opacity:.85}
+#cm-dock .cm-stat b{font-weight:800;opacity:1}
+#cm-dock button{pointer-events:auto;border:0;border-radius:999px;padding:5px 10px;font:inherit;font-size:.68rem;font-weight:800;background:#1E4F45;color:#fff;cursor:pointer;white-space:nowrap}
+#cm-dock button:active{transform:scale(.94)}
+.cm-btn{border:0;border-radius:999px;padding:13px 30px;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;background:#FF6F61;color:#FFFFFF;box-shadow:0 8px 20px rgba(255,111,97,.35)}
+.cm-btn:active{transform:scale(.96)}
+#overlay{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:70px 18px 24px;background:linear-gradient(180deg, rgba(255,249,246,.95), rgba(234,250,243,.94))}
+#overlay.hide{display:none}
+#overlay h1{margin:0;font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.05;color:#1E4F45}
+#overlay p{margin:0;max-width:470px;font-size:.9rem;line-height:1.5;color:#5C6F69}
+#pauseOverlay{position:absolute;inset:0;z-index:15;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(37,66,60,.5);color:#fff;text-align:center}
+#pauseOverlay.show{display:flex}
+#pauseOverlay strong{font-size:1.5rem}
+#stage{background:linear-gradient(180deg,#DFF7FF 0%,#FFF7E6 58%,#E7F9EF 100%)}
+</style>
+</head>
+<body>
+<div id="cm-app">
+  <div id="stage">
+<canvas id="cv" aria-label="Plank Balance game"></canvas>
+  </div>
+  <div id="cm-dock">
+    <span class="cm-title">Plank Balance</span>
+    <span class="cm-stat">Score <b id="score">0</b></span>
+    <span class="cm-stat">Best <b id="best">0</b></span>
+    <button type="button" id="pauseBtn">Pause</button>
+    <button type="button" id="restartBtn">Restart</button>
+  </div>
+  <div id="overlay">
+    <h1>Plank Balance</h1>
+    <p>Keep the seesaw plank level while crates of different weights land from above. Even out both sides and see how tall your wobbly tower can grow.</p>
+    <button type="button" id="startBtn" class="cm-btn">Start</button>
+  </div>
+  <div id="pauseOverlay"><strong>Paused</strong><button type="button" id="resumeBtn" class="cm-btn">Resume</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=640,H=400;
+var $=function(id){return document.getElementById(id)};
+var scoreEl=$('score'),bestEl=$('best'),overlayEl=$('overlay'),pauseOverlay=$('pauseOverlay'),pauseBtn=$('pauseBtn');
+var paused=false;
+var cmKey='gx_plank-balance_best';
+function cmBest(){ try{ return Number(localStorage.getItem(cmKey)||0)||0; }catch(e){ return 0; } }
+function setScore(v){ scoreEl.textContent=v; var b=cmBest(); if(v>b){ try{ localStorage.setItem(cmKey,String(v)); }catch(e){} b=v; } bestEl.textContent=b; }
+var cmPauseCb=null;
+function setPaused(v){ paused=!!v; pauseOverlay.classList.toggle('show',paused); pauseBtn.textContent=paused?'Resume':'Pause'; if(cmPauseCb) cmPauseCb(paused); }
+pauseBtn.addEventListener('click',function(){ setPaused(!paused); });
+$('resumeBtn').addEventListener('click',function(){ setPaused(false); });
+$('restartBtn').addEventListener('click',function(){ setPaused(false); if(typeof restartGame==='function') restartGame(); });
+$('startBtn').addEventListener('click',function(){ overlayEl.classList.add('hide'); if(typeof startGame==='function') startGame(); });
+bestEl.textContent=cmBest();
+var cv=$('cv'), ctx=cv.getContext('2d');
+var siteCover = location.search.indexOf('cover=1')>=0;
+if(siteCover){ var __hud=document.getElementById('mm-hud')||document.getElementById('nb-bar')||document.getElementById('cm-dock'); if(__hud) __hud.style.display='none'; }
+function fit(){
+  var r=$('stage').getBoundingClientRect();
+  var topPad = siteCover ? 0 : 42;
+  var availH = Math.max(80, r.height - topPad);
+  var sc=Math.min(r.width/W, availH/H);
+  var w=Math.max(1,Math.floor(W*sc)), h=Math.max(1,Math.floor(H*sc));
+  cv.style.width=w+'px'; cv.style.height=h+'px';
+  cv.style.left=Math.floor((r.width-w)/2)+'px'; cv.style.top=Math.floor(topPad+(availH-h)/2)+'px';
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(typeof layout==='function') layout();
+}
+window.addEventListener('resize',fit);
+function ptr(e){ var b=cv.getBoundingClientRect(); return {x:(e.clientX-b.left)*W/b.width, y:(e.clientY-b.top)*H/b.height}; }
+function onDown(handler, el){ (el||cv).addEventListener('pointerdown', function(e){ e.preventDefault(); handler(ptr(e), e); }); }
+function onMove(handler, el){ (el||cv).addEventListener('pointermove', function(e){ handler(ptr(e), e); }); }
+function onUp(handler, el){ (el||cv).addEventListener('pointerup', function(e){ handler(ptr(e), e); }); }
+
+
+var PX=320, PY=330, HALF=145, GRAV=900;
+var TYPES=[{w:34,h:30,m:1.0,c:'#FF6F61'},{w:44,h:38,m:1.7,c:'#2EC4A6'},{w:54,h:46,m:2.5,c:'#FACC15'},{w:40,h:34,m:1.4,c:'#7C9CF5'}];
+var items=[], falling=null, dropX=320, dropCool=0.6, nextType=0, angle=0, angVel=0, score=0, over=false, stackCount=0, parts=[], running=false, last=0, TITLE, BLURB;
+function resetRun(){
+  items=[]; falling=null; dropX=320; dropCool=0.55; nextType=Math.floor(Math.random()*3); angle=0; angVel=0; score=0; over=false; stackCount=0; parts=[]; setScore(0);
+}
+function drop(){
+  if(!running || paused || over || falling || dropCool>0) return;
+  var t=TYPES[nextType];
+  falling={x:dropX, y:-40, vy:20, w:t.w, h:t.h, m:t.m, c:t.c};
+  nextType=Math.floor(Math.random()*3); dropCool=0.75;
+}
+function surfaceAt(x){
+  if(Math.abs(x-PX) > HALF+12) return null;
+  return PY + (x-PX)*Math.tan(angle) - 6;
+}
+function stackBottomFor(s, w){
+  var top=0;
+  for(var i=0;i<items.length;i++){
+    var it=items[i];
+    if(Math.abs(it.s-s) < (it.w+w)/2*0.8){ top=Math.max(top, it.bottom+it.h); }
+  }
+  return top;
+}
+function update(dt){
+  dropCool=Math.max(0, dropCool-dt);
+  if(!over){
+    if(falling){
+      var f=falling;
+      f.vy += GRAV*dt; f.y += f.vy*dt;
+      var surf=surfaceAt(f.x);
+      if(surf!==null && f.y+f.h/2 >= surf){
+        // find stack bottom at this s
+        var bottom=0;
+        for(var i=0;i<items.length;i++){
+          var it=items[i];
+          if(Math.abs(it.s-(f.x-PX)) < (it.w+f.w)/2*0.8){ bottom=Math.max(bottom, it.bottom+it.h); }
+        }
+        var targetY=surf - bottom - f.h/2;
+        if(f.y >= targetY){
+          items.push({s:f.x-PX, bottom:bottom, w:f.w, h:f.h, m:f.m, c:f.c});
+          stackCount++;
+          score += Math.round(f.m*8);
+          if(stackCount%5===0){ score+=25; }
+          setScore(score);
+          for(var q=0;q<8;q++) parts.push({x:f.x, y:targetY+f.h/2, vx:(Math.random()-0.5)*180, vy:-Math.random()*140, life:0.35, c:f.c});
+          falling=null;
+        }
+      } else if(f.y > 460){ falling=null; }
+    }
+    // torque
+    var torque=0, inertia=42000;
+    for(var j=0;j<items.length;j++){ var it2=items[j]; torque += it2.m*it2.s; inertia += it2.m*it2.s*it2.s; }
+    var acc=(torque/inertia)*130 - 1.7*angVel;
+    angVel += acc*dt; angle += angVel*dt;
+    if(Math.abs(angle)>0.42){ topple(); }
+  }
+  for(var p=parts.length-1;p>=0;p--){ var pt=parts[p]; pt.x+=pt.vx*dt; pt.y+=pt.vy*dt; pt.vy+=320*dt; pt.life-=dt; if(pt.life<=0) parts.splice(p,1); }
+}
+function topple(){
+  over=true; running=false;
+  overlayEl.querySelector('h1').textContent='Timber!';
+  overlayEl.querySelector('p').textContent='The plank tipped over after '+stackCount+' crates. Final score: '+score+'.';
+  $('startBtn').textContent='Balance again';
+  overlayEl.classList.remove('hide');
+}
+function draw(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#DFF7FF'); g.addColorStop(.58,'#FFF7E6'); g.addColorStop(1,'#E7F9EF');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // clouds
+  ctx.fillStyle='rgba(255,255,255,.8)'; ctx.beginPath(); ctx.ellipse(110,60,44,15,0,0,Math.PI*2); ctx.ellipse(146,52,26,12,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(520,48,40,13,0,0,Math.PI*2); ctx.ellipse(552,42,22,11,0,0,Math.PI*2); ctx.fill();
+  // ground
+  ctx.fillStyle='#9EDDB6'; ctx.fillRect(0,386,W,14);
+  ctx.fillStyle='#7BCFA0'; ctx.beginPath(); ctx.ellipse(120,388,70,8,0,0,Math.PI*2); ctx.ellipse(540,388,90,8,0,0,Math.PI*2); ctx.fill();
+  // fulcrum
+  ctx.fillStyle='#1E4F45'; ctx.beginPath(); ctx.moveTo(PX, PY+4); ctx.lineTo(PX-44, 386); ctx.lineTo(PX+44, 386); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#2EC4A6'; ctx.beginPath(); ctx.moveTo(PX, PY+14); ctx.lineTo(PX-26, 380); ctx.lineTo(PX+26, 380); ctx.closePath(); ctx.fill();
+  // plank
+  ctx.save(); ctx.translate(PX, PY); ctx.rotate(angle);
+  ctx.shadowColor='rgba(30,79,69,.25)'; ctx.shadowBlur=12;
+  ctx.fillStyle='#D9A56B'; roundR21(-HALF, -6, HALF*2, 12, 6); ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#F0C48E'; roundR21(-HALF+4, -5, HALF*2-8, 4, 2); ctx.fill();
+  ctx.fillStyle='#B4783B'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI*2); ctx.fill();
+  // attached items
+  for(var i=0;i<items.length;i++){
+    var it=items[i];
+    var cy = -6 - it.bottom - it.h/2;
+    ctx.fillStyle=it.c; roundR21(it.s-it.w/2, cy-it.h/2, it.w, it.h, 7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.45)'; roundR21(it.s-it.w/2+4, cy-it.h/2+3, it.w-8, 4, 2); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.9)';
+    ctx.beginPath(); ctx.arc(it.s-5, cy-1, 2, 0, Math.PI*2); ctx.arc(it.s+5, cy-1, 2, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(37,66,60,.5)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(it.s, cy+4, 4, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke();
+  }
+  ctx.restore();
+  // falling item
+  if(falling){
+    var f=falling;
+    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(Math.sin(f.y/40)*0.05);
+    ctx.fillStyle=f.c; roundR21(-f.w/2, -f.h/2, f.w, f.h, 7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.45)'; roundR21(-f.w/2+4, -f.h/2+3, f.w-8, 4, 2); ctx.fill();
+    ctx.restore();
+  }
+  // guide & preview
+  if(!over && !falling && dropCool<=0){
+    var bob=Math.sin(performance.now()/230)*3;
+    ctx.strokeStyle='rgba(255,111,97,.55)'; ctx.lineWidth=2; ctx.setLineDash([6,6]);
+    ctx.beginPath(); ctx.moveTo(dropX, 42); ctx.lineTo(dropX, 280); ctx.stroke(); ctx.setLineDash([]);
+    var nt=TYPES[nextType];
+    ctx.save(); ctx.translate(dropX, 46+bob);
+    ctx.fillStyle=nt.c; roundR21(-nt.w/2, -nt.h/2, nt.w, nt.h, 7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.45)'; roundR21(-nt.w/2+4, -nt.h/2+3, nt.w-8, 4, 2); ctx.fill();
+    ctx.restore();
+  }
+  // particles
+  for(var p=0;p<parts.length;p++){ var pt=parts[p]; ctx.globalAlpha=Math.max(0,pt.life*2.2); ctx.fillStyle=pt.c; ctx.beginPath(); ctx.arc(pt.x,pt.y,3.5,0,Math.PI*2); ctx.fill(); }
+  ctx.globalAlpha=1;
+  // status
+  ctx.fillStyle='rgba(255,255,255,.78)'; roundR21(16, 50, 152, 62, 16); ctx.fill();
+  ctx.fillStyle='#25423C'; ctx.font='800 13px "Segoe UI",Arial,sans-serif'; ctx.textAlign='left';
+  ctx.fillText('Crates: '+stackCount, 30, 74);
+  ctx.font='700 11px "Segoe UI",Arial,sans-serif'; ctx.fillStyle='#5C6F69';
+  ctx.fillText('Tilt: '+Math.round(angle*57.3)+'°', 30, 96);
+  ctx.textAlign='right'; ctx.fillStyle='#5C6F69'; ctx.font='700 12px "Segoe UI",Arial,sans-serif';
+  ctx.fillText('Move to aim · tap / Space to drop', W-12, 20);
+}
+function roundR21(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function layout(){ draw(); }
+cv.addEventListener('pointermove', function(e){ if(!running||paused) return; var q=ptr(e); dropX=Math.max(PX-HALF+18, Math.min(PX+HALF-18, q.x)); });
+cv.addEventListener('pointerdown', function(e){ e.preventDefault(); if(!running||paused) return; var q=ptr(e); dropX=Math.max(PX-HALF+18, Math.min(PX+HALF-18, q.x)); drop(); });
+document.addEventListener('keydown', function(e){
+  if(!running||paused) return;
+  if(e.key==='ArrowLeft'||e.key==='a'){ e.preventDefault(); dropX=Math.max(PX-HALF+18, dropX-18); }
+  if(e.key==='ArrowRight'||e.key==='d'){ e.preventDefault(); dropX=Math.min(PX+HALF-18, dropX+18); }
+  if(e.key===' '||e.key==='ArrowDown'){ e.preventDefault(); drop(); }
+});
+function loop(ts){
+  if(!last) last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000); last=ts;
+  if(running && !paused) update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+function startGame(){
+  resetRun(); overlayEl.querySelector('h1').textContent='Plank Balance'; overlayEl.querySelector('p').textContent=BLURB; $('startBtn').textContent='Start';
+  running=true;
+}
+function restartGame(){ overlayEl.classList.add('hide'); startGame(); }
+resetRun();
+fit(); requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>

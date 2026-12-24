@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Mini Crossword — playable game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFF9F6;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#25423C;-webkit-user-select:none;user-select:none;touch-action:none}
+#cm-app{position:fixed;inset:0;overflow:hidden;background:#FFF9F6}
+#stage{position:absolute;inset:0;overflow:hidden}
+#stage canvas{position:absolute;display:block;cursor:pointer}
+#cm-dock{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;padding:5px 7px 5px 14px;border-radius:999px;background:rgba(255,255,255,.93);border:1px solid rgba(46,196,166,.3);box-shadow:0 3px 10px rgba(30,79,69,.14);pointer-events:none;max-width:calc(100vw - 12px)}
+#cm-dock .cm-title{font-size:.76rem;font-weight:800;color:#1E4F45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28vw}
+#cm-dock .cm-stat{font-size:.72rem;font-weight:700;color:#1E4F45;white-space:nowrap;opacity:.85}
+#cm-dock .cm-stat b{font-weight:800;opacity:1}
+#cm-dock button{pointer-events:auto;border:0;border-radius:999px;padding:5px 10px;font:inherit;font-size:.68rem;font-weight:800;background:#1E4F45;color:#fff;cursor:pointer;white-space:nowrap}
+#cm-dock button:active{transform:scale(.94)}
+.cm-btn{border:0;border-radius:999px;padding:13px 30px;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;background:#FF6F61;color:#FFFFFF;box-shadow:0 8px 20px rgba(255,111,97,.35)}
+.cm-btn:active{transform:scale(.96)}
+#overlay{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:70px 18px 24px;background:linear-gradient(180deg, rgba(255,249,246,.95), rgba(234,250,243,.94))}
+#overlay.hide{display:none}
+#overlay h1{margin:0;font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.05;color:#1E4F45}
+#overlay p{margin:0;max-width:470px;font-size:.9rem;line-height:1.5;color:#5C6F69}
+#pauseOverlay{position:absolute;inset:0;z-index:15;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(37,66,60,.5);color:#fff;text-align:center}
+#pauseOverlay.show{display:flex}
+#pauseOverlay strong{font-size:1.5rem}
+
+#stage{display:flex;align-items:center;justify-content:center;background:linear-gradient(170deg,#FFF3E4 0%,#FFE3E8 55%,#E7F9EF 100%)}
+#cwwrap{display:flex;flex-direction:column;align-items:center;gap:7px;padding:46px 8px 8px;width:100%}
+#cwclue{font-size:.82rem;font-weight:800;color:#25423C;text-align:center;min-height:34px;max-width:min(94vw,430px);display:flex;align-items:center;justify-content:center;background:#fff;border-radius:12px;padding:5px 12px;box-shadow:0 3px 8px rgba(30,79,69,.08)}
+#cwgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:min(74vw,270px,50vh);aspect-ratio:1;background:#25423C;padding:5px;border-radius:14px;box-shadow:0 10px 22px rgba(30,79,69,.2)}
+#cwgrid button{position:relative;border:0;border-radius:7px;background:#FFF9F6;color:#25423C;font:inherit;font-weight:800;font-size:clamp(1rem,4.4vw,1.6rem);cursor:pointer;padding:0;line-height:1}
+#cwgrid button.block{background:#25423C;cursor:default}
+#cwgrid button.cur{background:#FFE9A8;box-shadow:inset 0 0 0 3px #F59E0B}
+#cwgrid button.intslot{background:#FFF3D6}
+#cwgrid button.ok{background:#C7F5DD;color:#15803D}
+#cwgrid button.wrong{background:#FFD0CA;color:#B91C1C}
+#cwgrid button .num{position:absolute;top:2px;left:4px;font-size:.5rem;font-weight:800;color:#8A9A95;line-height:1}
+#cwkb{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;width:min(94vw,430px)}
+#cwkb button{border:0;border-radius:7px;padding:7px 0;background:#fff;border:1.5px solid #E5DAC8;color:#25423C;font:inherit;font-weight:800;font-size:.72rem;cursor:pointer}
+#cwkb button:active{transform:scale(.93)}
+#cwkb button.wide{grid-column:span 3;background:#25423C;color:#fff;border-color:#25423C}
+#cwmsg{font-size:.82rem;font-weight:800;color:#5C6F69;min-height:20px;text-align:center}
+#cwmsg.good{color:#15803D}
+#cwmsg.bad{color:#B91C1C}
+</style>
+</head>
+<body>
+<div id="cm-app">
+  <div id="stage">
+
+<div id="cwwrap">
+  <div id="cwclue">Tap a square to start.</div>
+  <div id="cwgrid"></div>
+  <div id="cwkb"></div>
+  <div id="cwmsg"></div>
+</div>
+  </div>
+  <div id="cm-dock">
+    <span class="cm-title">Mini Crossword</span>
+    <span class="cm-stat">Score <b id="score">0</b></span>
+    <span class="cm-stat">Best <b id="best">0</b></span>
+    <button type="button" id="pauseBtn">Pause</button>
+    <button type="button" id="restartBtn">Restart</button>
+  </div>
+  <div id="overlay">
+    <h1>Mini Crossword</h1>
+    <p>A bite-size 5×5 crossword with three fresh grids. Tap a square and type on your keyboard or use the letter pad to fill in the answers.</p>
+    <button type="button" id="startBtn" class="cm-btn">Start</button>
+  </div>
+  <div id="pauseOverlay"><strong>Paused</strong><button type="button" id="resumeBtn" class="cm-btn">Resume</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=640,H=400;
+var $=function(id){return document.getElementById(id)};
+var scoreEl=$('score'),bestEl=$('best'),overlayEl=$('overlay'),pauseOverlay=$('pauseOverlay'),pauseBtn=$('pauseBtn');
+var paused=false;
+var cmKey='gx_mini-crossword_best';
+function cmBest(){ try{ return Number(localStorage.getItem(cmKey)||0)||0; }catch(e){ return 0; } }
+function setScore(v){ scoreEl.textContent=v; var b=cmBest(); if(v>b){ try{ localStorage.setItem(cmKey,String(v)); }catch(e){} b=v; } bestEl.textContent=b; }
+var cmPauseCb=null;
+function setPaused(v){ paused=!!v; pauseOverlay.classList.toggle('show',paused); pauseBtn.textContent=paused?'Resume':'Pause'; if(cmPauseCb) cmPauseCb(paused); }
+pauseBtn.addEventListener('click',function(){ setPaused(!paused); });
+$('resumeBtn').addEventListener('click',function(){ setPaused(false); });
+$('restartBtn').addEventListener('click',function(){ setPaused(false); if(typeof restartGame==='function') restartGame(); });
+$('startBtn').addEventListener('click',function(){ overlayEl.classList.add('hide'); if(typeof startGame==='function') startGame(); });
+bestEl.textContent=cmBest();
+
+
+var gridEl=$('cwgrid'), kbEl=$('cwkb'), clueEl=$('cwclue'), msgEl=$('cwmsg');
+var PUZZLES=[
+  {grid:['#EAST','EARTH','ARGUE','STUDY','THEY#'],
+   across:['Direction of the sunrise','Our home planet','Dispute in words','Hit the books','Those folks over there'],
+   down:['Sunrise side of the compass','Soil where plants grow','Argue formally','A room for reading','Those people']},
+  {grid:['#BEST','REACH','EAGER','SCENE','THREE'],
+   across:['Top of the class','Stretch out to grab something','Keen and ready to go','Part of a play','One more than two'],
+   down:['Take a break','Sandy shore by the sea','Raring to go','A view or a setting','Number after two']},
+  {grid:['FLAT#','LIGHT','AGREE','THEIR','#TERM'],
+   across:['Without any hills','Not heavy','Say yes to a plan','Belonging to them','A school semester'],
+   down:['What a punctured tyre becomes','Opposite of dark','Share the same opinion','Possessive word for them','A word or phrase']}
+];
+var N=5, puzIdx=0, sol=[], letters=[], blocks=[], slots=[], sel=r0c0(), dir='A', solvedPuzzles=0, score=0, busy=false, flashT=null;
+function r0c0(){ return {r:0,c:0}; }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function buildPuzzles(){
+  var P=PUZZLES[puzIdx];
+  blocks=[]; sol=[];
+  for(var r=0;r<N;r++) for(var c=0;c<N;c++){ var ch=P.grid[r][c]; blocks.push(ch==='#'); sol.push(ch==='#'?'':ch); }
+  slots=[]; var ai=0, di=0;
+  for(var r2=0;r2<N;r2++){
+    var c2=0;
+    while(c2<N){
+      if(blocks[r2*N+c2]){ c2++; continue; }
+      var cells=[], start=c2;
+      while(c2<N && !blocks[r2*N+c2]){ cells.push(r2*N+c2); c2++; }
+      if(cells.length>=2){ slots.push({dir:'A', cells:cells, clue:P.across[ai++], num:0}); }
+    }
+  }
+  for(var c3=0;c3<N;c3++){
+    var r3=0;
+    while(r3<N){
+      if(blocks[r3*N+c3]){ r3++; continue; }
+      var cells2=[], st=r3;
+      while(r3<N && !blocks[r3*N+c3]){ cells2.push(r3*N+c3); r3++; }
+      if(cells2.length>=2){ slots.push({dir:'D', cells:cells2, clue:P.down[di++], num:0}); }
+    }
+  }
+  // numbering by reading order
+  var starts={}; slots.forEach(function(s){ starts[s.cells[0]]=1; });
+  var keys=Object.keys(starts).map(Number).sort(function(a,b){ return a-b; });
+  keys.forEach(function(k,i){ slots.forEach(function(s){ if(s.cells[0]===k) s.num=i+1; }); });
+  letters=[]; for(var i2=0;i2<N*N;i2++) letters.push('');
+  // pick a non-block start cell
+  var first=0; for(var i3=0;i3<N*N;i3++) if(!blocks[i3]){ first=i3; break; }
+  sel={r:Math.floor(first/N), c:first%N}; dir='A';
+  busy=false; msgEl.className=''; msgEl.textContent='Tap a square and type a letter';
+  renderCw();
+}
+function cellInSlot(slot, r, c){ return slot.cells.indexOf(r*N+c)>=0; }
+function currentSlot(){
+  var idx=sel.r*N+sel.c;
+  for(var i=0;i<slots.length;i++){ if(slots[i].dir===dir && slots[i].cells.indexOf(idx)>=0) return slots[i]; }
+  for(var j=0;j<slots.length;j++){ if(slots[j].cells.indexOf(idx)>=0){ dir=slots[j].dir; return slots[j]; } }
+  return null;
+}
+function renderCw(){
+  var slot=currentSlot(), idx=sel.r*N+sel.c;
+  var h='';
+  for(var i=0;i<N*N;i++){
+    var r=Math.floor(i/N), c=i%N;
+    if(blocks[i]){ h+='<button type="button" class="block" disabled></button>'; continue; }
+    var cls='';
+    if(slot && slot.cells.indexOf(i)>=0) cls+=' intslot';
+    if(i===idx) cls+=' cur';
+    if(flashT==='ok') cls+=' ok';
+    if(flashT==='wrong' && letters[i] && letters[i]!==sol[i]) cls+=' wrong';
+    var num='';
+    for(var s=0;s<slots.length;s++) if(slots[s].cells[0]===i){ num='<span class="num">'+slots[s].num+'</span>'; break; }
+    h+='<button type="button" class="'+cls+'" data-i="'+i+'">'+num+letters[i]+'</button>';
+  }
+  gridEl.innerHTML=h;
+  if(slot) clueEl.textContent=slot.num+' '+(slot.dir==='A'?'Across':'Down')+': '+slot.clue;
+  else clueEl.textContent='Tap a square to start.';
+}
+function typeLetter(ch){
+  if(paused || busy) return;
+  var slot=currentSlot(); if(!slot) return;
+  var idx=sel.r*N+sel.c;
+  if(blocks[idx]) return;
+  letters[idx]=ch;
+  msgEl.className=''; msgEl.textContent='';
+  // advance to next cell in slot
+  var pos=slot.cells.indexOf(idx);
+  if(pos<slot.cells.length-1){ var nxt=slot.cells[pos+1]; sel={r:Math.floor(nxt/N), c:nxt%N}; }
+  renderCw();
+  checkFull();
+}
+function backspace(){
+  if(paused || busy) return;
+  var slot=currentSlot(); if(!slot) return;
+  var idx=sel.r*N+sel.c;
+  if(letters[idx]){ letters[idx]=''; }
+  else { var pos=slot.cells.indexOf(idx); if(pos>0){ var prev=slot.cells[pos-1]; sel={r:Math.floor(prev/N), c:prev%N}; letters[prev]=''; } }
+  flashT=null;
+  renderCw();
+}
+function checkFull(){
+  for(var i=0;i<N*N;i++) if(!blocks[i] && !letters[i]) return;
+  var ok=true;
+  for(var j=0;j<N*N;j++) if(!blocks[j] && letters[j]!==sol[j]) ok=false;
+  if(ok){
+    busy=true; flashT='ok'; renderCw();
+    solvedPuzzles++; score+=100; setScore(score);
+    msgEl.className='good'; msgEl.textContent='Crossword solved! +100 points — next grid incoming…';
+    setTimeout(function(){ flashT=null; puzIdx=(puzIdx+1)%PUZZLES.length; buildPuzzles(); }, 1400);
+  } else {
+    flashT='wrong'; renderCw();
+    msgEl.className='bad'; msgEl.textContent='Some letters are off — check the red squares.';
+    setTimeout(function(){ flashT=null; renderCw(); }, 1400);
+  }
+}
+gridEl.addEventListener('click', function(e){
+  var b=e.target.closest('button'); if(!b || b.disabled) return;
+  if(paused || busy) return;
+  var i=Number(b.getAttribute('data-i'));
+  var r=Math.floor(i/N), c=i%N;
+  if(sel.r===r && sel.c===c){
+    // toggle direction if cell belongs to both
+    var inA=false, inD=false;
+    for(var s=0;s<slots.length;s++){ if(slots[s].cells.indexOf(i)>=0){ if(slots[s].dir==='A') inA=true; else inD=true; } }
+    if(inA && inD) dir = dir==='A'?'D':'A';
+  } else { sel={r:r,c:c}; }
+  renderCw();
+});
+document.addEventListener('keydown', function(e){
+  if(paused) return;
+  if(e.key===' '){ e.preventDefault(); return; }
+  if(e.key==='Backspace'){ e.preventDefault(); backspace(); return; }
+  if(e.key==='Enter'){ /* noop */ return; }
+  if(e.key.length===1 && /[a-zA-Z]/.test(e.key)){ typeLetter(e.key.toUpperCase()); }
+});
+// build on-screen keyboard
+var kb='';
+for(var k=0;k<26;k++){ var ch=String.fromCharCode(65+k); kb+='<button type="button" data-k="'+ch+'">'+ch+'</button>'; }
+kb+='<button type="button" class="wide" data-k="DEL">⌫</button>';
+kbEl.innerHTML=kb;
+kbEl.addEventListener('click', function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  var k=b.getAttribute('data-k');
+  if(k==='DEL') backspace(); else typeLetter(k);
+});
+function startGame(){ solvedPuzzles=0; score=0; setScore(0); buildPuzzles(); }
+function restartGame(){ overlayEl.classList.add('hide'); startGame(); }
+
+})();
+</script>
+</body>
+</html>

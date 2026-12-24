@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Compound Match — playable game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFF9F6;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#25423C;-webkit-user-select:none;user-select:none;touch-action:none}
+#cm-app{position:fixed;inset:0;overflow:hidden;background:#FFF9F6}
+#stage{position:absolute;inset:0;overflow:hidden}
+#stage canvas{position:absolute;display:block;cursor:pointer}
+#cm-dock{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;padding:5px 7px 5px 14px;border-radius:999px;background:rgba(255,255,255,.93);border:1px solid rgba(46,196,166,.3);box-shadow:0 3px 10px rgba(30,79,69,.14);pointer-events:none;max-width:calc(100vw - 12px)}
+#cm-dock .cm-title{font-size:.76rem;font-weight:800;color:#1E4F45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28vw}
+#cm-dock .cm-stat{font-size:.72rem;font-weight:700;color:#1E4F45;white-space:nowrap;opacity:.85}
+#cm-dock .cm-stat b{font-weight:800;opacity:1}
+#cm-dock button{pointer-events:auto;border:0;border-radius:999px;padding:5px 10px;font:inherit;font-size:.68rem;font-weight:800;background:#1E4F45;color:#fff;cursor:pointer;white-space:nowrap}
+#cm-dock button:active{transform:scale(.94)}
+.cm-btn{border:0;border-radius:999px;padding:13px 30px;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;background:#FF6F61;color:#FFFFFF;box-shadow:0 8px 20px rgba(255,111,97,.35)}
+.cm-btn:active{transform:scale(.96)}
+#overlay{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:70px 18px 24px;background:linear-gradient(180deg, rgba(255,249,246,.95), rgba(234,250,243,.94))}
+#overlay.hide{display:none}
+#overlay h1{margin:0;font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.05;color:#1E4F45}
+#overlay p{margin:0;max-width:470px;font-size:.9rem;line-height:1.5;color:#5C6F69}
+#pauseOverlay{position:absolute;inset:0;z-index:15;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(37,66,60,.5);color:#fff;text-align:center}
+#pauseOverlay.show{display:flex}
+#pauseOverlay strong{font-size:1.5rem}
+
+#stage{display:flex;align-items:center;justify-content:center;background:linear-gradient(170deg,#FFF3E4 0%,#E7F9EF 55%,#E0F7FF 100%)}
+#cmwrap{display:flex;flex-direction:column;align-items:center;gap:10px;padding:48px 10px 12px;width:100%}
+#cmsub{font-size:.8rem;font-weight:800;color:#5C6F69}
+#cmcols{display:flex;gap:14px;justify-content:center;width:min(94vw,440px)}
+.cmcol{display:flex;flex-direction:column;gap:7px;flex:1}
+.cmcol button{border:0;border-radius:14px;padding:12px 6px;background:#fff;border:2px solid #E5DAC8;color:#25423C;font:inherit;font-weight:800;font-size:clamp(.86rem,3.2vw,1.02rem);cursor:pointer;box-shadow:0 3px 8px rgba(30,79,69,.08);transition:transform .1s,background .12s}
+.cmcol button:active{transform:scale(.96)}
+.cmcol button.sel{background:#FFE9A8;border-color:#F59E0B;color:#9A3412}
+.cmcol button.matched{background:#C7F5DD;border-color:#16A34A;color:#15803D;cursor:default;text-decoration:line-through;opacity:.85}
+.cmcol button.bad{background:#FFD0CA;border-color:#DC2626;color:#B91C1C}
+#cmmsg{min-height:20px;font-size:.82rem;font-weight:800;color:#5C6F69;text-align:center;max-width:92vw}
+#cmmsg.good{color:#15803D}
+#cmmsg.bad{color:#B91C1C}
+</style>
+</head>
+<body>
+<div id="cm-app">
+  <div id="stage">
+
+<div id="cmwrap">
+  <div id="cmsub">Match 0/6 compound words</div>
+  <div id="cmcols">
+    <div id="cmleft" class="cmcol"></div>
+    <div id="cmright" class="cmcol"></div>
+  </div>
+  <div id="cmmsg">Tap a left half, then the right half that finishes the compound word.</div>
+</div>
+  </div>
+  <div id="cm-dock">
+    <span class="cm-title">Compound Match</span>
+    <span class="cm-stat">Score <b id="score">0</b></span>
+    <span class="cm-stat">Best <b id="best">0</b></span>
+    <button type="button" id="pauseBtn">Pause</button>
+    <button type="button" id="restartBtn">Restart</button>
+  </div>
+  <div id="overlay">
+    <h1>Compound Match</h1>
+    <p>Join a word from the left column with one from the right to build a real compound word like sun + flower. Clear all six pairs to win the round.</p>
+    <button type="button" id="startBtn" class="cm-btn">Start</button>
+  </div>
+  <div id="pauseOverlay"><strong>Paused</strong><button type="button" id="resumeBtn" class="cm-btn">Resume</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=640,H=400;
+var $=function(id){return document.getElementById(id)};
+var scoreEl=$('score'),bestEl=$('best'),overlayEl=$('overlay'),pauseOverlay=$('pauseOverlay'),pauseBtn=$('pauseBtn');
+var paused=false;
+var cmKey='gx_compound-match_best';
+function cmBest(){ try{ return Number(localStorage.getItem(cmKey)||0)||0; }catch(e){ return 0; } }
+function setScore(v){ scoreEl.textContent=v; var b=cmBest(); if(v>b){ try{ localStorage.setItem(cmKey,String(v)); }catch(e){} b=v; } bestEl.textContent=b; }
+var cmPauseCb=null;
+function setPaused(v){ paused=!!v; pauseOverlay.classList.toggle('show',paused); pauseBtn.textContent=paused?'Resume':'Pause'; if(cmPauseCb) cmPauseCb(paused); }
+pauseBtn.addEventListener('click',function(){ setPaused(!paused); });
+$('resumeBtn').addEventListener('click',function(){ setPaused(false); });
+$('restartBtn').addEventListener('click',function(){ setPaused(false); if(typeof restartGame==='function') restartGame(); });
+$('startBtn').addEventListener('click',function(){ overlayEl.classList.add('hide'); if(typeof startGame==='function') startGame(); });
+bestEl.textContent=cmBest();
+
+
+var PAIRS=[
+  ['sun','flower'],['rain','bow'],['cup','cake'],['foot','ball'],['star','fish'],['butter','fly'],
+  ['tea','pot'],['bed','room'],['snow','man'],['mail','box'],['note','book'],['pan','cake'],
+  ['pop','corn'],['sand','box'],['week','end'],['fire','fly'],['lady','bug'],['water','fall'],
+  ['honey','bee'],['back','pack'],['air','port'],['bath','room'],['key','board'],['book','mark'],
+  ['drive','way'],['gold','fish'],['hair','cut'],['moon','light'],['neck','lace'],['oat','meal'],
+  ['play','ground'],['rain','coat'],['skate','board'],['straw','berry'],['suit','case'],['sun','shine'],
+  ['tooth','pick'],['wheel','chair'],['wild','life'],['work','book']
+];
+var leftEl=$('cmleft'), rightEl=$('cmright'), msgEl=$('cmmsg'), subEl=$('cmsub');
+var pairs=[], lefts=[], rights=[], selL=-1, selR=-1, matched=0, roundNo=1, score=0, busy=false;
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function newRound(){
+  var pool=shuffle(PAIRS.slice()), chosen=[], used=new Set();
+  for(var i=0;i<pool.length && chosen.length<6;i++){
+    var p=pool[i];
+    if(used.has(p[0]) || used.has(p[1])) continue;
+    chosen.push(p); used.add(p[0]); used.add(p[1]);
+  }
+  pairs=chosen;
+  lefts=shuffle(chosen.map(function(p){ return p[0]; }));
+  rights=shuffle(chosen.map(function(p){ return p[1]; }));
+  selL=-1; selR=-1; matched=0; busy=false;
+  msgEl.className=''; msgEl.textContent='Tap a left half, then the right half that finishes the compound word.';
+  renderCm();
+}
+function renderCm(){
+  var lh='', rh='';
+  for(var i=0;i<lefts.length;i++){
+    var w=lefts[i];
+    var cls='', done=false;
+    for(var k=0;k<pairs.length;k++) if(pairs[k][0]===w && pairs[k].done) done=true;
+    if(done) cls+=' matched'; else if(i===selL) cls+=' sel';
+    lh+='<button type="button" class="'+cls+'" data-side="L" data-w="'+w+'"'+(done?' disabled':'')+'>'+w+'</button>';
+  }
+  for(var j=0;j<rights.length;j++){
+    var w2=rights[j];
+    var cls2='', done2=false;
+    for(var k2=0;k2<pairs.length;k2++) if(pairs[k2][1]===w2 && pairs[k2].done) done2=true;
+    if(done2) cls2+=' matched'; else if(j===selR) cls2+=' sel';
+    rh+='<button type="button" class="'+cls2+'" data-side="R" data-w="'+w2+'"'+(done2?' disabled':'')+'>'+w2+'</button>';
+  }
+  leftEl.innerHTML=lh; rightEl.innerHTML=rh;
+  subEl.textContent='Match '+matched+'/6 compound words · Round '+roundNo;
+}
+function tryMatch(){
+  if(selL<0 || selR<0) return;
+  var lw=lefts[selL], rw=rights[selR];
+  var hit=-1;
+  for(var i=0;i<pairs.length;i++){ if(pairs[i][0]===lw && pairs[i][1]===rw){ hit=i; break; } }
+  if(hit>=0){
+    pairs[hit].done=true; matched++;
+    score+=10; setScore(score);
+    msgEl.className='good'; msgEl.textContent=lw+rw+' — nice compound! +10 points';
+    selL=-1; selR=-1; renderCm();
+    if(matched===6){
+      busy=true; score+=50; setScore(score);
+      msgEl.textContent='All six compounds matched! +50 bonus — next round incoming…';
+      setTimeout(function(){ roundNo++; newRound(); }, 1200);
+    }
+  } else {
+    msgEl.className='bad'; msgEl.textContent=lw+' + '+rw+' is not a compound word.';
+    var bl=leftEl.querySelector('[data-w="'+lw+'"]'), br=rightEl.querySelector('[data-w="'+rw+'"]');
+    if(bl) bl.classList.add('bad'); if(br) br.classList.add('bad');
+    selL=-1; selR=-1;
+    setTimeout(function(){ if(bl) bl.classList.remove('bad'); if(br) br.classList.remove('bad'); renderCm(); }, 380);
+  }
+}
+function onColClick(e, side){
+  if(paused || busy) return;
+  var b=e.target.closest('button'); if(!b || b.disabled) return;
+  var w=b.getAttribute('data-w');
+  var idx=(side==='L'?lefts:rights).indexOf(w);
+  if(side==='L'){ selL = selL===idx ? -1 : idx; if(selL>=0 && selR>=0) tryMatch(); }
+  else { selR = selR===idx ? -1 : idx; if(selL>=0 && selR>=0) tryMatch(); }
+  if(selL>=0 || selR>=0) renderCm();
+}
+leftEl.addEventListener('click', function(e){ onColClick(e,'L'); });
+rightEl.addEventListener('click', function(e){ onColClick(e,'R'); });
+function startGame(){ roundNo=1; score=0; setScore(0); newRound(); }
+function restartGame(){ overlayEl.classList.add('hide'); startGame(); }
+
+})();
+</script>
+</body>
+</html>

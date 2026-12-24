@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dart Bullseye — Free Dart Aiming Game | CoralMint</title>
+<meta name="description" content="Play Dart Bullseye free: aim the swaying reticle at the dartboard and throw five darts per round. Hit the gold centre for a hundred points.">
+<link rel="canonical" href="https://play-html5-games.github.io/game/dart-bullseye/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="CoralMint">
+<meta property="og:title" content="Dart Bullseye — Free Dart Aiming Game | CoralMint">
+<meta property="og:description" content="Play Dart Bullseye free: aim the swaying reticle at the dartboard and throw five darts per round. Hit the gold centre for a hundred points.">
+<meta property="og:url" content="https://play-html5-games.github.io/game/dart-bullseye/">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#F1F7F4">
+<link rel="icon" type="image/svg+xml" href="/img/logo.svg">
+<link rel="stylesheet" href="/css/site.css">
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){ window.dataLayer.push(arguments); }
+gtag('consent', 'default', {
+  ad_storage: 'denied',
+  ad_user_data: 'denied',
+  ad_personalization: 'denied',
+  analytics_storage: 'denied',
+  functionality_storage: 'granted',
+  security_storage: 'granted',
+  wait_for_update: 500
+});
+</script>
+<script>
+(function () {
+  if (window.location.hostname !== 'play-html5-games.github.io') { return; }
+  var ga = document.createElement('script');
+  ga.async = true;
+  ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-H73WMMVBEY';
+  document.head.appendChild(ga);
+  gtag('js', new Date());
+  gtag('config', 'G-H73WMMVBEY');
+})();
+</script>
+<meta property="og:image" content="https://play-html5-games.github.io/img/covers/dart-bullseye.webp">
+</head>
+<body class="page-game">
+<a class="cm-skip" href="#main">Skip to main content</a>
+<div class="cm-consent" id="cm-consent" role="region" aria-label="Cookie choices" hidden>
+  <div class="cm-consent-in">
+    <p><strong>Your privacy choices.</strong> We store only what is needed to remember this choice. If you accept, we may also use optional analytics and advertising cookies, including Google AdSense cookies, to keep these free casual games running. Read the <a href="/privacy/">Privacy Policy</a>.</p>
+    <div class="cm-consent-btns">
+      <button type="button" class="cm-btn cm-btn-soft" data-consent-choice="essential">Essential only</button>
+      <button type="button" class="cm-btn cm-btn-coral" data-consent-choice="all">Accept all</button>
+    </div>
+  </div>
+</div>
+
+<header class="cm-topbar">
+  <a class="cm-brand" href="/" aria-label="CoralMint home">
+    <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="28" height="28">
+    <span class="cm-brand-name"><span class="cm-brand-coral">Coral</span><span class="cm-brand-mint">Mint</span></span>
+  </a>
+  <form class="cm-search" role="search" data-cm-search-form>
+    <svg class="cm-search-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <input class="cm-search-input" type="search" name="q" placeholder="Search games" aria-label="Search games" autocomplete="off" spellcheck="false" data-cm-search>
+  </form>
+  <button type="button" class="cm-catbtn" data-cm-sheet-open aria-controls="cm-sheet" aria-expanded="false" aria-label="Open categories">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    <span class="cm-catbtn-label">Categories</span>
+  </button>
+</header>
+
+<div class="cm-sheet" id="cm-sheet" hidden role="dialog" aria-modal="true" aria-label="Browse categories">
+  <div class="cm-sheet-backdrop" data-cm-sheet-close></div>
+  <div class="cm-sheet-panel">
+    <div class="cm-sheet-head">
+      <p class="cm-sheet-title">Browse categories</p>
+      <button type="button" class="cm-sheet-close" data-cm-sheet-close aria-label="Close categories">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <nav class="cm-sheet-list" aria-label="Categories">
+      <a class="cm-sheet-row cm-sheet-row-all" href="/#games" data-cm-chip-link="all">
+        <span class="cm-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+        <span class="cm-sheet-name">All games</span>
+        <span class="cm-sheet-go" aria-hidden="true">→</span>
+      </a>
+      <a class="cm-sheet-row" href="/category/toss-and-aim/" data-cm-chip-link="toss-and-aim">
+  <span class="cm-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 10c3 2 11 2 14 0M9 20l3-3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+  <span class="cm-sheet-name">Toss &amp; Aim</span>
+  <span class="cm-sheet-go" aria-hidden="true">→</span>
+</a>
+<a class="cm-sheet-row" href="/category/balance-and-bounce/" data-cm-chip-link="balance-and-bounce">
+  <span class="cm-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="4" y="15" width="16" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="6" y="10" width="12" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="5" width="6" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+  <span class="cm-sheet-name">Balance &amp; Bounce</span>
+  <span class="cm-sheet-go" aria-hidden="true">→</span>
+</a>
+<a class="cm-sheet-row" href="/category/word-play/" data-cm-chip-link="word-play">
+  <span class="cm-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 10h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+  <span class="cm-sheet-name">Word Play</span>
+  <span class="cm-sheet-go" aria-hidden="true">→</span>
+</a>
+
+      <a class="cm-sheet-row" href="/about/"><span class="cm-sheet-name">About CoralMint</span><span class="cm-sheet-go" aria-hidden="true">→</span></a>
+      <a class="cm-sheet-row" href="/contact/"><span class="cm-sheet-name">Contact</span><span class="cm-sheet-go" aria-hidden="true">→</span></a>
+    </nav>
+  </div>
+</div>
+
+<button type="button" class="cm-fab" data-cm-sheet-open aria-controls="cm-sheet" aria-expanded="false" aria-label="Browse categories">
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+  <span>Categories</span>
+</button>
+
+<main id="main" class="cm-main">
+<nav class="cm-crumbs" aria-label="Breadcrumb"><a class="cm-crumb" href="/">Home</a><span class="cm-crumb-dot" aria-hidden="true">·</span>
+<a class="cm-crumb" href="/category/toss-and-aim/">Toss &amp; Aim</a><span class="cm-crumb-dot" aria-hidden="true">·</span>
+<span class="cm-crumb cm-crumb-now" aria-current="page">Dart Bullseye</span>
+</nav>
+
+<header class="cm-playshead">
+  <p class="cm-playshead-kicker">Toss &amp; Aim · Easy</p>
+  <h1 class="cm-playshead-title">Dart Bullseye</h1>
+  <p class="cm-playshead-lede">A breezy dart-throwing game: steady the wobbling reticle, throw five darts at a bright ringed board and chase the hundred-point bullseye.</p>
+</header>
+
+<section class="game-stage cm-stage" aria-label="Play Dart Bullseye" data-cm-slug="dart-bullseye">
+  <div class="cm-stage-bar">
+    <span class="cm-stage-pill">Free to play · No download</span>
+    <button type="button" class="cm-btn cm-btn-soft cm-btn-sm" data-game-reload>Play again</button>
+    <a class="cm-btn cm-btn-soft cm-btn-sm" href="/games/dart-bullseye/index.html" target="_blank" rel="noopener">Full screen <span aria-hidden="true">↗</span></a>
+  </div>
+  <div class="game-frame">
+    <iframe src="/games/dart-bullseye/index.html" title="Play Dart Bullseye online" loading="eager" allowfullscreen></iframe>
+  </div>
+  <p class="cm-stage-hint">Tap or click inside the game to start. Use the buttons above to reload or open it full screen.</p>
+</section>
+
+<article id="game-article" class="cm-article">
+<section>
+<h2>What Is Dart Bullseye?</h2>
+<p>Dart Bullseye is a cheerful throwing game about landing darts on a brightly coloured target. The dartboard hangs on the right side of the screen, drawn as five concentric colour bands: a purple outer ring worth five points, then blue for ten, teal for twenty-five, red for fifty and a glowing gold bullseye worth a hundred. On the left, festive bunting and a small scorecard set the fairground mood. You throw five darts per round, aiming each one with a crosshair that gently sways around your pointer.</p>
+<p>The sway is what turns simple pointing into a real game. It moves in a smooth looping pattern, so you cannot just park the pointer on the centre and click. You need to time the throw for the moment the reticle drifts across the gold, or settle for a reliable red-ring hit when the swing is wide. Each round the sway grows a little stronger to keep you honest. Darts stick in the board where they land, giving you a satisfying visual record of every throw, and the scorecard keeps your round total up to date.</p>
+</section>
+<section>
+<h2>How to Play &amp; Controls</h2>
+<p>Move your mouse or drag your finger across the canvas to position the aim point. The crosshair floats around that point with a slow, predictable sway. Tap or click the canvas, or press Space or Enter, to throw a dart. A dart flies from the bottom-left corner along a dashed guide line and sticks where the reticle was at the moment of release, scoring according to which ring it hits.</p>
+<table class="controls-table">
+<thead><tr><th scope="col">Input</th><th scope="col">Action</th></tr></thead>
+<tbody><tr><td>Move pointer or drag on the canvas</td><td>Place the aim point anywhere on the board</td></tr><tr><td>Tap or click the canvas</td><td>Throw a dart at the swaying reticle position</td></tr><tr><td>Space or Enter key</td><td>Throw with the keyboard</td></tr><tr><td>Pause / Restart buttons</td><td>Freeze the board or reset the score and round</td></tr></tbody>
+</table>
+<p>After five darts, the round total is shown for a moment; scoring two hundred or more in a round earns a fifty-point bonus. Then the board clears and the next round begins with a slightly wider sway. The header tracks your total score and best score, with Pause and Restart buttons always available.</p>
+</section>
+<section>
+<h2>Strategy Tips</h2>
+<ul>
+<li><strong>Aim at the centre of the sway.</strong> Move your pointer to the bullseye itself, not to where the crosshair currently happens to be. The reticle orbits that point, so the gold is always at the centre of its path.</li>
+<li><strong>Wait for the crossing.</strong> Watch the reticle for one full loop to learn its rhythm, then tap as it drifts across the gold. The motion is smooth and predictable, so a little patience pays off.</li>
+<li><strong>Don't force the bullseye.</strong> When the sway is wide, a stable red fifty is better than a rushed throw that lands in the purple outer band. Consistent fifties add up quickly.</li>
+<li><strong>Aim high or low deliberately.</strong> If the crosshair is circling too fast to catch in the centre, position your pointer slightly to one side so the reticle sweeps across the red ring on every pass.</li>
+<li><strong>Use the guide line.</strong> The dashed line from the thrower to your aim point shows exactly where the dart will go before you release.</li>
+<li><strong>Keep your hand steady on touch screens.</strong> Drag slowly so the aim point does not jump while you wait for the right moment to tap.</li>
+</ul>
+<p>Dart Bullseye is a gentle game of timing and calm nerves rather than speed. The first few rounds are forgiving enough to learn the sway, and the rising difficulty keeps a long session interesting. Try to score a round of three hundred points or more, ideally with a pair of gold bullseyes, and enjoy the satisfying thunk of every dart.</p>
+<p>On later rounds the sway widens, so keep one eye on the reticle's furthest point on each side and choose the moment it passes closest to your target. Remember that even a mid-range ring adds tidy points, and a steady series of fifties will outperform a risky hunt for the bullseye every time.</p>
+</section>
+<section>
+<h2>Frequently Asked Questions</h2>
+<div class="cm-bubbles"><div class="faq-item"><h3>What is the bullseye worth?</h3><p>The gold centre ring pays one hundred points. The red ring around it pays fifty, the teal ring twenty-five, blue ten and purple five.</p></div><div class="faq-item"><h3>Why does my reticle drift?</h3><p>The crosshair sways gently around your pointer to simulate a shaky hand. The sway gets a little wider each round, so aim for the centre of its motion.</p></div><div class="faq-item"><h3>How many darts do I throw?</h3><p>Five darts per round. When the fifth dart lands, the round total is shown, and a round of two hundred points or more earns a fifty-point bonus.</p></div><div class="faq-item"><h3>Is there a time limit?</h3><p>No, you can take as long as you like to line up each throw.</p></div></div>
+
+</section>
+<section>
+<h2>License &amp; Attribution</h2>
+<div class="cm-credit">
+  <p class="attribution">Dart Bullseye is an original CoralMint game. The reticle sway, dart throw animation, ring scoring, round system and colourful dartboard artwork were written from scratch in plain JavaScript and canvas for this page. No third-party libraries, images or audio files are included, and the game is released under the MIT licence.</p>
+  <p class="attribution-meta"><strong>License:</strong> MIT · <strong>Developer:</strong> CoralMint Studio · <strong>Source:</strong> Original single-file HTML5 casual game made in-house for CoralMint with plain JavaScript and canvas (no third-party libraries, images or audio files). · <strong>Released:</strong> 2026</p>
+  <p class="attribution-links">Read our <a href="/about/">editorial and licensing standards</a> or see our <a href="/dmca/">DMCA &amp; copyright policy</a>.</p>
+</div>
+
+</section>
+<p class="byline">Written and tested by the CoralMint editorial team. Last reviewed 24 December 2026.</p>
+
+</article>
+
+<div class="ad-gap" aria-hidden="true"></div>
+<aside class="ad-slot ad-slot--reserved" aria-label="Advertisement" data-ad-status="reserved">
+  <span class="ad-label">Advertisement</span>
+  <p class="ad-note">Ad space is reserved here. No advertising scripts are loaded while this site is under review.</p>
+</aside>
+
+<section class="cm-related" aria-label="More games">
+  <h2 class="cm-shelf-title">More Toss &amp; Aim games</h2>
+  <div class="cm-board">
+    <article class="cm-card cm-card-toss-and-aim" data-cm-card data-cat="toss-and-aim" data-search="Basket Toss Toss &amp; Aim Toss &amp; Aim Pull back a slingshot and sink basketball shots across ten tries per round. Easy to learn">
+  <a class="cm-card-link" href="/game/basket-toss/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/basket-toss.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+    </span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Basket Toss</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Toss &amp; Aim</span>
+        <span class="cm-card-time" title="Typical round: about 1 min">&asymp;1 min</span>
+      </span>
+    </span>
+  </a>
+</article>
+<article class="cm-card cm-card-toss-and-aim" data-cm-card data-cat="toss-and-aim" data-search="Canyon Flip Race Toss &amp; Aim Toss &amp; Aim A 2D physics stunt race: hold right for gas and left to brake, launch off desert ramps and spin front or back flips for bonus points. Medium">
+  <a class="cm-card-link" href="/game/canyon-flip-race/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/canyon-flip-race.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+    </span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Canyon Flip Race</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Toss &amp; Aim</span>
+        <span class="cm-card-time" title="Typical round: about 2 min">&asymp;2 min</span>
+      </span>
+    </span>
+  </a>
+</article>
+<article class="cm-card cm-card-toss-and-aim" data-cm-card data-cat="toss-and-aim" data-search="Catapult Castle Toss &amp; Aim Toss &amp; Aim Launch a ball from a catapult and topple three block castles with limited shots. Medium">
+  <a class="cm-card-link" href="/game/catapult-castle/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/catapult-castle.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+    </span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Catapult Castle</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Toss &amp; Aim</span>
+        <span class="cm-card-time" title="Typical round: about 2 min">&asymp;2 min</span>
+      </span>
+    </span>
+  </a>
+</article>
+<article class="cm-card cm-card-toss-and-aim" data-cm-card data-cat="toss-and-aim" data-search="Soft Lander Toss &amp; Aim Toss &amp; Aim Rotate and thrust a tiny lander onto glowing pads with a gentle touchdown. Medium">
+  <a class="cm-card-link" href="/game/soft-lander/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/soft-lander.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+    </span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Soft Lander</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Toss &amp; Aim</span>
+        <span class="cm-card-time" title="Typical round: about 1 min">&asymp;1 min</span>
+      </span>
+    </span>
+  </a>
+</article>
+
+  </div>
+</section>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Dart Bullseye", "description": "Play Dart Bullseye free: aim the swaying reticle at the dartboard and throw five darts per round. Hit the gold centre for a hundred points.", "url": "https://play-html5-games.github.io/game/dart-bullseye/", "image": "https://play-html5-games.github.io/img/covers/dart-bullseye.webp", "genre": "Toss & Aim", "gamePlatform": ["Web browser", "Mobile web browser"], "operatingSystem": "Any modern browser (HTML5)", "applicationCategory": "Game", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "CoralMint", "url": "https://play-html5-games.github.io/"}, "author": {"@type": "Organization", "name": "CoralMint Studio"}, "datePublished": "2026-12-24", "dateModified": "2026-12-24"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the bullseye worth?", "acceptedAnswer": {"@type": "Answer", "text": "The gold centre ring pays one hundred points. The red ring around it pays fifty, the teal ring twenty-five, blue ten and purple five."}}, {"@type": "Question", "name": "Why does my reticle drift?", "acceptedAnswer": {"@type": "Answer", "text": "The crosshair sways gently around your pointer to simulate a shaky hand. The sway gets a little wider each round, so aim for the centre of its motion."}}, {"@type": "Question", "name": "How many darts do I throw?", "acceptedAnswer": {"@type": "Answer", "text": "Five darts per round. When the fifth dart lands, the round total is shown, and a round of two hundred points or more earns a fifty-point bonus."}}, {"@type": "Question", "name": "Is there a time limit?", "acceptedAnswer": {"@type": "Answer", "text": "No, you can take as long as you like to line up each throw."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://play-html5-games.github.io/"}, {"@type": "ListItem", "position": 2, "name": "Toss & Aim", "item": "https://play-html5-games.github.io/category/toss-and-aim/"}, {"@type": "ListItem", "position": 3, "name": "Dart Bullseye", "item": "https://play-html5-games.github.io/game/dart-bullseye/"}]}</script>
+
+</main>
+<footer class="cm-footer">
+  <div class="cm-footer-in">
+    <div class="cm-footer-brandcol">
+      <p class="cm-footer-brand">CoralMint</p>
+      <p class="cm-footer-blurb">CoralMint makes light-hearted HTML5 games that blend simple physics with word play — slingshot tosses, bouncy stackers, anagram puzzles and typing races — all free in your browser.</p>
+    </div>
+    <nav class="cm-footer-col" aria-label="Games">
+      <p class="cm-footer-title">Play</p>
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/#games">All games</a></li>
+        <li><a href="/category/toss-and-aim/">Toss &amp; Aim</a></li>
+<li><a href="/category/balance-and-bounce/">Balance &amp; Bounce</a></li>
+<li><a href="/category/word-play/">Word Play</a></li>
+
+      </ul>
+    </nav>
+    <nav class="cm-footer-col" aria-label="Info">
+      <p class="cm-footer-title">Say hello</p>
+      <ul>
+        <li><a href="/about/">About</a></li>
+        <li><a href="/contact/">Contact</a></li>
+        <li><a href="/privacy/">Privacy Policy</a></li>
+        <li><a href="/terms/">Terms of Use</a></li>
+        <li><a href="/dmca/">DMCA &amp; Copyright</a></li>
+        <li><button type="button" class="cm-footer-btn" data-consent-open>Cookie settings</button></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="cm-footer-base">
+    <p>© 2026 CoralMint · Original easy-play HTML5 games · <a href="/ads.txt">ads.txt</a></p>
+  </div>
+</footer>
+
+<script src="/js/site.js" defer></script>
+
+</body>
+</html>

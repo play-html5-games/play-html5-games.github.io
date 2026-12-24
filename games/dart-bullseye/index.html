@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Dart Bullseye — playable game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFF9F6;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#25423C;-webkit-user-select:none;user-select:none;touch-action:none}
+#cm-app{position:fixed;inset:0;overflow:hidden;background:#FFF9F6}
+#stage{position:absolute;inset:0;overflow:hidden}
+#stage canvas{position:absolute;display:block;cursor:pointer}
+#cm-dock{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;padding:5px 7px 5px 14px;border-radius:999px;background:rgba(255,255,255,.93);border:1px solid rgba(46,196,166,.3);box-shadow:0 3px 10px rgba(30,79,69,.14);pointer-events:none;max-width:calc(100vw - 12px)}
+#cm-dock .cm-title{font-size:.76rem;font-weight:800;color:#1E4F45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28vw}
+#cm-dock .cm-stat{font-size:.72rem;font-weight:700;color:#1E4F45;white-space:nowrap;opacity:.85}
+#cm-dock .cm-stat b{font-weight:800;opacity:1}
+#cm-dock button{pointer-events:auto;border:0;border-radius:999px;padding:5px 10px;font:inherit;font-size:.68rem;font-weight:800;background:#1E4F45;color:#fff;cursor:pointer;white-space:nowrap}
+#cm-dock button:active{transform:scale(.94)}
+.cm-btn{border:0;border-radius:999px;padding:13px 30px;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;background:#FF6F61;color:#FFFFFF;box-shadow:0 8px 20px rgba(255,111,97,.35)}
+.cm-btn:active{transform:scale(.96)}
+#overlay{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:70px 18px 24px;background:linear-gradient(180deg, rgba(255,249,246,.95), rgba(234,250,243,.94))}
+#overlay.hide{display:none}
+#overlay h1{margin:0;font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.05;color:#1E4F45}
+#overlay p{margin:0;max-width:470px;font-size:.9rem;line-height:1.5;color:#5C6F69}
+#pauseOverlay{position:absolute;inset:0;z-index:15;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(37,66,60,.5);color:#fff;text-align:center}
+#pauseOverlay.show{display:flex}
+#pauseOverlay strong{font-size:1.5rem}
+#stage{background:linear-gradient(160deg,#FFE7D6 0%,#FFD1C1 50%,#D6F5EA 100%)}
+</style>
+</head>
+<body>
+<div id="cm-app">
+  <div id="stage">
+<canvas id="cv" aria-label="Dart Bullseye game"></canvas>
+  </div>
+  <div id="cm-dock">
+    <span class="cm-title">Dart Bullseye</span>
+    <span class="cm-stat">Score <b id="score">0</b></span>
+    <span class="cm-stat">Best <b id="best">0</b></span>
+    <button type="button" id="pauseBtn">Pause</button>
+    <button type="button" id="restartBtn">Restart</button>
+  </div>
+  <div id="overlay">
+    <h1>Dart Bullseye</h1>
+    <p>Aim the wobbling reticle at the bullseye and let fly. Five darts per round, with a fresh sway every time you step up to the oche.</p>
+    <button type="button" id="startBtn" class="cm-btn">Start</button>
+  </div>
+  <div id="pauseOverlay"><strong>Paused</strong><button type="button" id="resumeBtn" class="cm-btn">Resume</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=640,H=400;
+var $=function(id){return document.getElementById(id)};
+var scoreEl=$('score'),bestEl=$('best'),overlayEl=$('overlay'),pauseOverlay=$('pauseOverlay'),pauseBtn=$('pauseBtn');
+var paused=false;
+var cmKey='gx_dart-bullseye_best';
+function cmBest(){ try{ return Number(localStorage.getItem(cmKey)||0)||0; }catch(e){ return 0; } }
+function setScore(v){ scoreEl.textContent=v; var b=cmBest(); if(v>b){ try{ localStorage.setItem(cmKey,String(v)); }catch(e){} b=v; } bestEl.textContent=b; }
+var cmPauseCb=null;
+function setPaused(v){ paused=!!v; pauseOverlay.classList.toggle('show',paused); pauseBtn.textContent=paused?'Resume':'Pause'; if(cmPauseCb) cmPauseCb(paused); }
+pauseBtn.addEventListener('click',function(){ setPaused(!paused); });
+$('resumeBtn').addEventListener('click',function(){ setPaused(false); });
+$('restartBtn').addEventListener('click',function(){ setPaused(false); if(typeof restartGame==='function') restartGame(); });
+$('startBtn').addEventListener('click',function(){ overlayEl.classList.add('hide'); if(typeof startGame==='function') startGame(); });
+bestEl.textContent=cmBest();
+var cv=$('cv'), ctx=cv.getContext('2d');
+var siteCover = location.search.indexOf('cover=1')>=0;
+if(siteCover){ var __hud=document.getElementById('mm-hud')||document.getElementById('nb-bar')||document.getElementById('cm-dock'); if(__hud) __hud.style.display='none'; }
+function fit(){
+  var r=$('stage').getBoundingClientRect();
+  var topPad = siteCover ? 0 : 42;
+  var availH = Math.max(80, r.height - topPad);
+  var sc=Math.min(r.width/W, availH/H);
+  var w=Math.max(1,Math.floor(W*sc)), h=Math.max(1,Math.floor(H*sc));
+  cv.style.width=w+'px'; cv.style.height=h+'px';
+  cv.style.left=Math.floor((r.width-w)/2)+'px'; cv.style.top=Math.floor(topPad+(availH-h)/2)+'px';
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(typeof layout==='function') layout();
+}
+window.addEventListener('resize',fit);
+function ptr(e){ var b=cv.getBoundingClientRect(); return {x:(e.clientX-b.left)*W/b.width, y:(e.clientY-b.top)*H/b.height}; }
+function onDown(handler, el){ (el||cv).addEventListener('pointerdown', function(e){ e.preventDefault(); handler(ptr(e), e); }); }
+function onMove(handler, el){ (el||cv).addEventListener('pointermove', function(e){ handler(ptr(e), e); }); }
+function onUp(handler, el){ (el||cv).addEventListener('pointerup', function(e){ handler(ptr(e), e); }); }
+
+
+var BX=432, BY=202, RING=[20,48,78,108,132], RSCORE=[100,50,25,10,5], RCOL=['#FACC15','#EF4444','#2EC4A6','#3B82F6','#A855F7'];
+var darts=[], flying=null, aim={x:320,y:200}, dartsLeft=5, round=1, roundPts=0, roundT=0, score=0, elapsed=0, running=false, last=0, over=false, TITLE, BLURB;
+function resetRun(){
+  darts=[]; flying=null; aim={x:320,y:200}; dartsLeft=5; round=1; roundPts=0; roundT=0; score=0; elapsed=0; over=false; setScore(0);
+}
+function throwDart(){
+  if(!running || paused || over || flying || dartsLeft<=0 || roundT>0) return;
+  var amp=10+round*3;
+  var tx=aim.x + Math.sin(elapsed*1.9)*amp + Math.sin(elapsed*3.4)*amp*0.35;
+  var ty=aim.y + Math.cos(elapsed*1.55)*amp + Math.sin(elapsed*2.9)*amp*0.3;
+  tx=Math.max(20, Math.min(W-20, tx)); ty=Math.max(24, Math.min(H-30, ty));
+  flying={sx:96, sy:344, tx:tx, ty:ty, t:0, dur:0.24};
+}
+function landDart(fd){
+  var d=Math.hypot(fd.tx-BX, fd.ty-BY);
+  var pts=0, label='Miss';
+  for(var i=0;i<RING.length;i++){ if(d<=RING[i]){ pts=RSCORE[i]; label=String(pts); break; } }
+  darts.push({x:fd.tx, y:fd.ty, pts:pts});
+  if(pts>0){ score+=pts; setScore(score); roundPts+=pts; }
+  dartsLeft--;
+  if(dartsLeft<=0){
+    roundT=1.15; round++;
+    if(roundPts>=200){ score+=50; setScore(score); }
+  }
+}
+function update(dt){
+  elapsed+=dt;
+  if(flying){
+    flying.t+=dt;
+    if(flying.t>=flying.dur){ landDart(flying); flying=null; }
+  }
+  if(roundT>0){
+    roundT-=dt;
+    if(roundT<=0){ darts=[]; dartsLeft=5; roundPts=0; }
+  }
+}
+function draw(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#FFE7D6'); g.addColorStop(.5,'#FFD1C1'); g.addColorStop(1,'#D6F5EA');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // festive bunting
+  ctx.strokeStyle='rgba(255,111,97,.45)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(0,14); ctx.quadraticCurveTo(320,44,640,10); ctx.stroke();
+  for(var b=0;b<9;b++){ var bx=b*74+18, by=14+Math.sin(b/8*Math.PI)*16; ctx.fillStyle=['#FF6F61','#2EC4A6','#FACC15'][b%3]; ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx+16,by+2); ctx.lineTo(bx+8,by+20); ctx.closePath(); ctx.fill(); }
+  // board shadow & board
+  ctx.save(); ctx.shadowColor='rgba(60,30,20,.25)'; ctx.shadowBlur=24;
+  ctx.fillStyle='#FFF9F6'; ctx.beginPath(); ctx.arc(BX,BY,RING[4]+8,0,Math.PI*2); ctx.fill(); ctx.restore();
+  for(var i=0;i<RING.length;i++){
+    ctx.fillStyle=RCOL[i]; ctx.beginPath(); ctx.arc(BX,BY,RING[i],0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.65)'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle=i===0?'#7A4A00':'rgba(255,255,255,.92)'; ctx.font='800 11px "Segoe UI",Arial,sans-serif'; ctx.textAlign='center';
+    ctx.fillText(String(RSCORE[i]), BX, BY-(RING[i]+(i===0?0:RING[i-1]))/2+4-((i===0)?-10:0));
+  }
+  ctx.fillStyle='#7A4A00'; ctx.font='800 13px "Segoe UI",Arial,sans-serif'; ctx.textAlign='center';
+  ctx.fillText('100', BX, BY+4);
+  // landed darts
+  for(var d=0;d<darts.length;d++){
+    var dt2=darts[d];
+    ctx.strokeStyle='#25423C'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(dt2.x+10, dt2.y-12); ctx.lineTo(dt2.x, dt2.y); ctx.stroke();
+    ctx.fillStyle='#FF6F61'; ctx.beginPath(); ctx.arc(dt2.x, dt2.y, 4, 0, Math.PI*2); ctx.fill();
+  }
+  // flying dart
+  if(flying){
+    var t=flying.t/flying.dur;
+    var x=flying.sx+(flying.tx-flying.sx)*t, y=flying.sy+(flying.ty-flying.sy)*t;
+    var ang=Math.atan2(flying.ty-flying.sy, flying.tx-flying.sx);
+    ctx.save(); ctx.translate(x,y); ctx.rotate(ang);
+    ctx.strokeStyle='#25423C'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-30,0); ctx.stroke();
+    ctx.fillStyle='#2EC4A6'; ctx.beginPath(); ctx.moveTo(-30,0); ctx.lineTo(-42,-7); ctx.lineTo(-42,7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#FF6F61'; ctx.beginPath(); ctx.arc(0,0,4,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=2; ctx.setLineDash([4,6]);
+    ctx.beginPath(); ctx.moveTo(flying.sx,flying.sy); ctx.lineTo(x,y); ctx.stroke(); ctx.setLineDash([]);
+  } else if(roundT<=0){
+    // reticle
+    var amp=10+round*3;
+    var rx=aim.x + Math.sin(elapsed*1.9)*amp + Math.sin(elapsed*3.4)*amp*0.35;
+    var ry=aim.y + Math.cos(elapsed*1.55)*amp + Math.sin(elapsed*2.9)*amp*0.3;
+    rx=Math.max(20, Math.min(W-20, rx)); ry=Math.max(24, Math.min(H-30, ry));
+    ctx.save(); ctx.strokeStyle='#25423C'; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.arc(rx,ry,16,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(rx-24,ry); ctx.lineTo(rx-8,ry); ctx.moveTo(rx+8,ry); ctx.lineTo(rx+24,ry); ctx.moveTo(rx,ry-24); ctx.lineTo(rx,ry-8); ctx.moveTo(rx,ry+8); ctx.lineTo(rx,ry+24); ctx.stroke();
+    ctx.restore();
+  }
+  // info panel left
+  ctx.fillStyle='rgba(255,255,255,.72)'; roundR16(18, 60, 168, 118, 18); ctx.fill();
+  ctx.fillStyle='#25423C'; ctx.font='800 14px "Segoe UI",Arial,sans-serif'; ctx.textAlign='left';
+  ctx.fillText('Round '+round, 34, 86);
+  ctx.font='700 12px "Segoe UI",Arial,sans-serif'; ctx.fillStyle='#5C6F69';
+  ctx.fillText('Darts left: '+dartsLeft, 34, 108);
+  ctx.fillText('Round points: '+roundPts, 34, 128);
+  ctx.fillStyle='#E2594B'; ctx.font='800 13px "Segoe UI",Arial,sans-serif';
+  ctx.fillText('Aim · click / tap to throw', 34, 154);
+  if(roundT>0){
+    ctx.fillStyle='rgba(255,255,255,.85)'; roundR16(190, 160, 260, 72, 18); ctx.fill();
+    ctx.fillStyle='#25423C'; ctx.font='800 20px "Segoe UI",Arial,sans-serif'; ctx.textAlign='center';
+    ctx.fillText('Round total: '+roundPts, 320, 192);
+    ctx.font='700 12px "Segoe UI",Arial,sans-serif'; ctx.fillStyle='#5C6F69';
+    ctx.fillText(roundPts>=200?'+50 round bonus!':'Next round…', 320, 214);
+  }
+  // darts left dots
+  for(var k=0;k<5;k++){ ctx.fillStyle=k<dartsLeft?'#FF6F61':'rgba(37,66,60,.18)'; ctx.beginPath(); ctx.arc(32+k*18, 356, 6, 0, Math.PI*2); ctx.fill(); }
+}
+function roundR16(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function layout(){ draw(); }
+cv.addEventListener('pointermove', function(e){ if(!running||paused) return; var q=ptr(e); aim.x=q.x; aim.y=q.y; });
+cv.addEventListener('pointerdown', function(e){ e.preventDefault(); if(!running||paused) return; var q=ptr(e); aim.x=q.x; aim.y=q.y; throwDart(); });
+document.addEventListener('keydown', function(e){ if((e.key===' '||e.key==='Enter') && running && !paused){ e.preventDefault(); throwDart(); } });
+function loop(ts){
+  if(!last) last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000); last=ts;
+  if(running && !paused) update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+function startGame(){
+  resetRun(); overlayEl.querySelector('h1').textContent='Dart Bullseye'; overlayEl.querySelector('p').textContent=BLURB; $('startBtn').textContent='Start';
+  running=true;
+}
+function restartGame(){ overlayEl.classList.add('hide'); startGame(); }
+resetRun();
+fit(); requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper Glide — playable game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFF9F6;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#25423C;-webkit-user-select:none;user-select:none;touch-action:none}
+#cm-app{position:fixed;inset:0;overflow:hidden;background:#FFF9F6}
+#stage{position:absolute;inset:0;overflow:hidden}
+#stage canvas{position:absolute;display:block;cursor:pointer}
+#cm-dock{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;padding:5px 7px 5px 14px;border-radius:999px;background:rgba(255,255,255,.93);border:1px solid rgba(46,196,166,.3);box-shadow:0 3px 10px rgba(30,79,69,.14);pointer-events:none;max-width:calc(100vw - 12px)}
+#cm-dock .cm-title{font-size:.76rem;font-weight:800;color:#1E4F45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28vw}
+#cm-dock .cm-stat{font-size:.72rem;font-weight:700;color:#1E4F45;white-space:nowrap;opacity:.85}
+#cm-dock .cm-stat b{font-weight:800;opacity:1}
+#cm-dock button{pointer-events:auto;border:0;border-radius:999px;padding:5px 10px;font:inherit;font-size:.68rem;font-weight:800;background:#1E4F45;color:#fff;cursor:pointer;white-space:nowrap}
+#cm-dock button:active{transform:scale(.94)}
+.cm-btn{border:0;border-radius:999px;padding:13px 30px;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;background:#FF6F61;color:#FFFFFF;box-shadow:0 8px 20px rgba(255,111,97,.35)}
+.cm-btn:active{transform:scale(.96)}
+#overlay{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:70px 18px 24px;background:linear-gradient(180deg, rgba(255,249,246,.95), rgba(234,250,243,.94))}
+#overlay.hide{display:none}
+#overlay h1{margin:0;font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.05;color:#1E4F45}
+#overlay p{margin:0;max-width:470px;font-size:.9rem;line-height:1.5;color:#5C6F69}
+#pauseOverlay{position:absolute;inset:0;z-index:15;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(37,66,60,.5);color:#fff;text-align:center}
+#pauseOverlay.show{display:flex}
+#pauseOverlay strong{font-size:1.5rem}
+#stage{background:linear-gradient(180deg,#BFE9FF 0%,#FFF3E0 60%,#E0FAF1 100%)}
+</style>
+</head>
+<body>
+<div id="cm-app">
+  <div id="stage">
+<canvas id="cv" aria-label="Paper Glide game"></canvas>
+  </div>
+  <div id="cm-dock">
+    <span class="cm-title">Paper Glide</span>
+    <span class="cm-stat">Score <b id="score">0</b></span>
+    <span class="cm-stat">Best <b id="best">0</b></span>
+    <button type="button" id="pauseBtn">Pause</button>
+    <button type="button" id="restartBtn">Restart</button>
+  </div>
+  <div id="overlay">
+    <h1>Paper Glide</h1>
+    <p>Hold to lift, release to glide. Float a folded paper plane through golden rings over the hillside without touching the ground.</p>
+    <button type="button" id="startBtn" class="cm-btn">Start</button>
+  </div>
+  <div id="pauseOverlay"><strong>Paused</strong><button type="button" id="resumeBtn" class="cm-btn">Resume</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=640,H=400;
+var $=function(id){return document.getElementById(id)};
+var scoreEl=$('score'),bestEl=$('best'),overlayEl=$('overlay'),pauseOverlay=$('pauseOverlay'),pauseBtn=$('pauseBtn');
+var paused=false;
+var cmKey='gx_paper-glide_best';
+function cmBest(){ try{ return Number(localStorage.getItem(cmKey)||0)||0; }catch(e){ return 0; } }
+function setScore(v){ scoreEl.textContent=v; var b=cmBest(); if(v>b){ try{ localStorage.setItem(cmKey,String(v)); }catch(e){} b=v; } bestEl.textContent=b; }
+var cmPauseCb=null;
+function setPaused(v){ paused=!!v; pauseOverlay.classList.toggle('show',paused); pauseBtn.textContent=paused?'Resume':'Pause'; if(cmPauseCb) cmPauseCb(paused); }
+pauseBtn.addEventListener('click',function(){ setPaused(!paused); });
+$('resumeBtn').addEventListener('click',function(){ setPaused(false); });
+$('restartBtn').addEventListener('click',function(){ setPaused(false); if(typeof restartGame==='function') restartGame(); });
+$('startBtn').addEventListener('click',function(){ overlayEl.classList.add('hide'); if(typeof startGame==='function') startGame(); });
+bestEl.textContent=cmBest();
+var cv=$('cv'), ctx=cv.getContext('2d');
+var siteCover = location.search.indexOf('cover=1')>=0;
+if(siteCover){ var __hud=document.getElementById('mm-hud')||document.getElementById('nb-bar')||document.getElementById('cm-dock'); if(__hud) __hud.style.display='none'; }
+function fit(){
+  var r=$('stage').getBoundingClientRect();
+  var topPad = siteCover ? 0 : 42;
+  var availH = Math.max(80, r.height - topPad);
+  var sc=Math.min(r.width/W, availH/H);
+  var w=Math.max(1,Math.floor(W*sc)), h=Math.max(1,Math.floor(H*sc));
+  cv.style.width=w+'px'; cv.style.height=h+'px';
+  cv.style.left=Math.floor((r.width-w)/2)+'px'; cv.style.top=Math.floor(topPad+(availH-h)/2)+'px';
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(typeof layout==='function') layout();
+}
+window.addEventListener('resize',fit);
+function ptr(e){ var b=cv.getBoundingClientRect(); return {x:(e.clientX-b.left)*W/b.width, y:(e.clientY-b.top)*H/b.height}; }
+function onDown(handler, el){ (el||cv).addEventListener('pointerdown', function(e){ e.preventDefault(); handler(ptr(e), e); }); }
+function onMove(handler, el){ (el||cv).addEventListener('pointermove', function(e){ handler(ptr(e), e); }); }
+function onUp(handler, el){ (el||cv).addEventListener('pointerup', function(e){ handler(ptr(e), e); }); }
+
+
+var plane={x:140, y:200, vy:0}, rings=[], clouds=[], lives=3, invuln=0, score=0, ringsGot=0, spawnT=0.5, elapsed=0, dist=0, holding=false, running=false, last=0, over=false, parts=[], TITLE, BLURB;
+function resetRun(){
+  plane={x:140, y:200, vy:0}; rings=[]; lives=3; invuln=1.2; score=0; ringsGot=0; spawnT=0.5; elapsed=0; dist=0; holding=false; over=false; parts=[]; setScore(0);
+  clouds=[]; for(var i=0;i<6;i++) clouds.push({x:Math.random()*W, y:40+Math.random()*160, s:0.7+Math.random()*0.8});
+}
+function update(dt){
+  elapsed+=dt; invuln=Math.max(0,invuln-dt);
+  var speed=200+Math.min(150, elapsed*5); dist+=speed*dt;
+  for(var c=0;c<clouds.length;c++){ var cl=clouds[c]; cl.x-=speed*0.25*dt; if(cl.x<-90) { cl.x=W+70; cl.y=40+Math.random()*160; } }
+  plane.vy += (holding?-560:270)*dt;
+  plane.vy=Math.max(-230, Math.min(230, plane.vy));
+  plane.y += plane.vy*dt;
+  if(plane.y<34){ plane.y=34; plane.vy=0; }
+  if(plane.y>356){
+    if(invuln<=0){
+      lives--;
+      for(var p=0;p<14;p++) parts.push({x:plane.x,y:350,vx:(Math.random()-0.5)*220,vy:-Math.random()*180,life:0.5,c:['#FF6F61','#FACC15','#2EC4A6'][p%3]});
+      if(lives<=0){ die(); return; }
+      invuln=1.5; plane.y=220; plane.vy=-120;
+    }
+  }
+  spawnT-=dt;
+  if(spawnT<=0){ rings.push({x:680, y:86+Math.random()*236, r:36, got:false, t:Math.random()*6}); spawnT=1.0+Math.random()*0.7; }
+  for(var i=rings.length-1;i>=0;i--){
+    var rg=rings[i]; rg.x-=speed*dt; rg.t+=dt;
+    if(!rg.got && Math.abs(rg.x-plane.x)<speed*dt+4 && Math.abs(rg.y-plane.y)<rg.r-3){
+      rg.got=true; ringsGot++; score+=10; setScore(score);
+      for(var q=0;q<12;q++) parts.push({x:rg.x,y:rg.y,vx:(Math.random()-0.5)*240,vy:(Math.random()-0.5)*240,life:0.45,c:q%2?'#FACC15':'#FFFFFF'});
+    }
+    if(rg.x<-80) rings.splice(i,1);
+  }
+  for(var z=parts.length-1;z>=0;z--){ var pt=parts[z]; pt.x+=pt.vx*dt; pt.y+=pt.vy*dt; pt.vy+=200*dt; pt.life-=dt; if(pt.life<=0) parts.splice(z,1); }
+}
+function die(){
+  over=true; running=false;
+  overlayEl.querySelector('h1').textContent='Plane grounded!';
+  overlayEl.querySelector('p').textContent='Final score: '+score+' · Rings '+ringsGot+'. Hold to lift, release to glide.';
+  $('startBtn').textContent='Fold another';
+  overlayEl.classList.remove('hide');
+}
+function draw(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#BFE9FF'); g.addColorStop(.6,'#FFF3E0'); g.addColorStop(1,'#E0FAF1');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // sun
+  ctx.save(); ctx.shadowColor='#FDE68A'; ctx.shadowBlur=30; ctx.fillStyle='#FDE68A'; ctx.beginPath(); ctx.arc(110,86,40,0,Math.PI*2); ctx.fill(); ctx.restore();
+  // clouds
+  for(var c=0;c<clouds.length;c++){
+    var cl=clouds[c];
+    ctx.fillStyle='rgba(255,255,255,.8)';
+    ctx.beginPath(); ctx.ellipse(cl.x, cl.y, 44*cl.s, 15*cl.s, 0, 0, Math.PI*2); ctx.ellipse(cl.x+28*cl.s, cl.y-8*cl.s, 26*cl.s, 12*cl.s, 0, 0, Math.PI*2); ctx.fill();
+  }
+  // hills
+  ctx.fillStyle='#B8E6C8'; ctx.beginPath(); ctx.moveTo(0,H);
+  for(var x=0;x<=W;x+=20){ ctx.lineTo(x, 344 - 26*Math.sin((x+dist*0.25)/150) - 12*Math.sin((x+dist*0.25)/70)); }
+  ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#8FD9AF'; ctx.beginPath(); ctx.moveTo(0,H);
+  for(var x2=0;x2<=W;x2+=20){ ctx.lineTo(x2, 372 - 18*Math.sin((x2+dist*0.5)/110+1)); }
+  ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+  // rings
+  for(var i=0;i<rings.length;i++){
+    var rg=rings[i];
+    ctx.save(); ctx.shadowColor='#F59E0B'; ctx.shadowBlur=14; ctx.strokeStyle='#F59E0B'; ctx.lineWidth=9;
+    ctx.beginPath(); ctx.ellipse(rg.x, rg.y, rg.r*0.62, rg.r, Math.sin(rg.t*2)*0.08, 0, Math.PI*2); ctx.stroke();
+    ctx.strokeStyle='#FDE68A'; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(rg.x, rg.y, rg.r*0.62, rg.r, Math.sin(rg.t*2)*0.08, 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+  // trail
+  for(var t=0;t<8;t++){ ctx.globalAlpha=0.05+t*0.03; ctx.fillStyle='#FF6F61'; ctx.beginPath(); ctx.arc(plane.x-t*14, plane.y+Math.sin(t)*4, 4, 0, Math.PI*2); ctx.fill(); }
+  ctx.globalAlpha=1;
+  // paper plane
+  if(!(invuln>0 && Math.floor(invuln*12)%2===0)){
+    var tilt=Math.atan2(plane.vy, 240)*0.8;
+    ctx.save(); ctx.translate(plane.x, plane.y); ctx.rotate(tilt);
+    ctx.shadowColor='rgba(30,79,69,.25)'; ctx.shadowBlur=10;
+    ctx.fillStyle='#FFFFFF'; ctx.beginPath(); ctx.moveTo(26,0); ctx.lineTo(-22,-17); ctx.lineTo(-10,0); ctx.lineTo(-22,17); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.fillStyle='#E8F4FF'; ctx.beginPath(); ctx.moveTo(26,0); ctx.lineTo(-10,0); ctx.lineTo(-22,17); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle='#FF6F61'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(26,0); ctx.lineTo(-10,0); ctx.stroke();
+    ctx.restore();
+  }
+  // particles
+  for(var p=0;p<parts.length;p++){ var pt=parts[p]; ctx.globalAlpha=Math.max(0,pt.life*2); ctx.fillStyle=pt.c; ctx.beginPath(); ctx.arc(pt.x,pt.y,3.5,0,Math.PI*2); ctx.fill(); }
+  ctx.globalAlpha=1;
+  // status
+  ctx.fillStyle='#25423C'; ctx.font='700 12px "Segoe UI",Arial,sans-serif'; ctx.textAlign='left';
+  ctx.fillText('Lives '+lives+' · Rings '+ringsGot, 12, 20);
+  ctx.textAlign='right'; ctx.fillStyle='#5C6F69';
+  ctx.fillText('Hold to lift · release to glide', W-12, 20);
+}
+function layout(){ draw(); }
+document.addEventListener('keydown', function(e){ if((e.key===' '||e.key==='ArrowUp'||e.key==='w') && running && !paused){ e.preventDefault(); holding=true; } });
+document.addEventListener('keyup', function(e){ if(e.key===' '||e.key==='ArrowUp'||e.key==='w') holding=false; });
+cv.addEventListener('pointerdown', function(e){ e.preventDefault(); if(running && !paused) holding=true; });
+cv.addEventListener('pointerup', function(){ holding=false; });
+cv.addEventListener('pointercancel', function(){ holding=false; });
+cv.addEventListener('pointerleave', function(){ holding=false; });
+function loop(ts){
+  if(!last) last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000); last=ts;
+  if(running && !paused) update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+function startGame(){
+  resetRun(); overlayEl.querySelector('h1').textContent='Paper Glide'; overlayEl.querySelector('p').textContent=BLURB; $('startBtn').textContent='Start';
+  running=true;
+}
+function restartGame(){ overlayEl.classList.add('hide'); startGame(); }
+resetRun();
+fit(); requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>

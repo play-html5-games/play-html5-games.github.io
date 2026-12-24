@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Letter Chain — playable game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFF9F6;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#25423C;-webkit-user-select:none;user-select:none;touch-action:none}
+#cm-app{position:fixed;inset:0;overflow:hidden;background:#FFF9F6}
+#stage{position:absolute;inset:0;overflow:hidden}
+#stage canvas{position:absolute;display:block;cursor:pointer}
+#cm-dock{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;padding:5px 7px 5px 14px;border-radius:999px;background:rgba(255,255,255,.93);border:1px solid rgba(46,196,166,.3);box-shadow:0 3px 10px rgba(30,79,69,.14);pointer-events:none;max-width:calc(100vw - 12px)}
+#cm-dock .cm-title{font-size:.76rem;font-weight:800;color:#1E4F45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28vw}
+#cm-dock .cm-stat{font-size:.72rem;font-weight:700;color:#1E4F45;white-space:nowrap;opacity:.85}
+#cm-dock .cm-stat b{font-weight:800;opacity:1}
+#cm-dock button{pointer-events:auto;border:0;border-radius:999px;padding:5px 10px;font:inherit;font-size:.68rem;font-weight:800;background:#1E4F45;color:#fff;cursor:pointer;white-space:nowrap}
+#cm-dock button:active{transform:scale(.94)}
+.cm-btn{border:0;border-radius:999px;padding:13px 30px;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;background:#FF6F61;color:#FFFFFF;box-shadow:0 8px 20px rgba(255,111,97,.35)}
+.cm-btn:active{transform:scale(.96)}
+#overlay{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:70px 18px 24px;background:linear-gradient(180deg, rgba(255,249,246,.95), rgba(234,250,243,.94))}
+#overlay.hide{display:none}
+#overlay h1{margin:0;font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.05;color:#1E4F45}
+#overlay p{margin:0;max-width:470px;font-size:.9rem;line-height:1.5;color:#5C6F69}
+#pauseOverlay{position:absolute;inset:0;z-index:15;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(37,66,60,.5);color:#fff;text-align:center}
+#pauseOverlay.show{display:flex}
+#pauseOverlay strong{font-size:1.5rem}
+
+#stage{display:flex;align-items:center;justify-content:center;background:linear-gradient(170deg,#E7F9EF 0%,#E0F7FF 55%,#FFF3E4 100%)}
+#lcwrap{display:flex;flex-direction:column;align-items:center;gap:9px;padding:52px 10px 12px;width:100%}
+#lctop{display:flex;justify-content:space-between;width:min(88vw,380px);font-size:.8rem;font-weight:800;color:#5C6F69}
+#lcbar{width:min(88vw,380px);height:9px;border-radius:999px;background:#D8EDE4;overflow:hidden}
+#lcfill{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#2EC4A6,#FACC15)}
+#lcword{font-size:clamp(1.7rem,8vw,2.6rem);font-weight:800;color:#25423C;letter-spacing:.04em;background:#fff;border-radius:18px;padding:10px 24px;box-shadow:0 8px 20px rgba(30,79,69,.12)}
+#lcneed{font-size:.86rem;font-weight:700;color:#5C6F69}
+#lcneed b{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#FF6F61;color:#fff;font-size:1rem;margin-left:4px}
+#lcrow{display:flex;gap:6px;width:min(90vw,380px)}
+#lcin{flex:1;border:2px solid #E5DAC8;border-radius:14px;padding:12px 14px;font:inherit;font-size:1.05rem;font-weight:700;color:#25423C;background:#fff;outline:none;text-transform:lowercase}
+#lcin:focus{border-color:#2EC4A6;box-shadow:0 0 0 3px rgba(46,196,166,.2)}
+#lcgo{border:0;border-radius:14px;padding:0 20px;background:#FF6F61;color:#fff;font:inherit;font-weight:800;font-size:.92rem;cursor:pointer}
+#lcgo:active{transform:scale(.95)}
+#lcmsg{min-height:20px;font-size:.82rem;font-weight:800;color:#5C6F69;text-align:center;max-width:92vw}
+#lcmsg.good{color:#15803D}
+#lcmsg.bad{color:#B91C1C}
+</style>
+</head>
+<body>
+<div id="cm-app">
+  <div id="stage">
+
+<div id="lcwrap">
+  <div id="lctop"><span id="lctime">12s</span><span id="lcscore">Chain 0</span></div>
+  <div id="lcbar"><div id="lcfill"></div></div>
+  <div id="lcword">START</div>
+  <div id="lcneed">Next word must start with <b id="lcletter">S</b></div>
+  <div id="lcrow">
+    <input id="lcin" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="18" placeholder="Type a word…">
+    <button type="button" id="lcgo">Go</button>
+  </div>
+  <div id="lcmsg">Type a word that starts with the shown letter and press Enter.</div>
+</div>
+  </div>
+  <div id="cm-dock">
+    <span class="cm-title">Letter Chain</span>
+    <span class="cm-stat">Score <b id="score">0</b></span>
+    <span class="cm-stat">Best <b id="best">0</b></span>
+    <button type="button" id="pauseBtn">Pause</button>
+    <button type="button" id="restartBtn">Restart</button>
+  </div>
+  <div id="overlay">
+    <h1>Letter Chain</h1>
+    <p>Keep the word chain alive: each new word must begin with the last letter of the word before it. Beat the clock and don't repeat a word.</p>
+    <button type="button" id="startBtn" class="cm-btn">Start</button>
+  </div>
+  <div id="pauseOverlay"><strong>Paused</strong><button type="button" id="resumeBtn" class="cm-btn">Resume</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=640,H=400;
+var $=function(id){return document.getElementById(id)};
+var scoreEl=$('score'),bestEl=$('best'),overlayEl=$('overlay'),pauseOverlay=$('pauseOverlay'),pauseBtn=$('pauseBtn');
+var paused=false;
+var cmKey='gx_letter-chain_best';
+function cmBest(){ try{ return Number(localStorage.getItem(cmKey)||0)||0; }catch(e){ return 0; } }
+function setScore(v){ scoreEl.textContent=v; var b=cmBest(); if(v>b){ try{ localStorage.setItem(cmKey,String(v)); }catch(e){} b=v; } bestEl.textContent=b; }
+var cmPauseCb=null;
+function setPaused(v){ paused=!!v; pauseOverlay.classList.toggle('show',paused); pauseBtn.textContent=paused?'Resume':'Pause'; if(cmPauseCb) cmPauseCb(paused); }
+pauseBtn.addEventListener('click',function(){ setPaused(!paused); });
+$('resumeBtn').addEventListener('click',function(){ setPaused(false); });
+$('restartBtn').addEventListener('click',function(){ setPaused(false); if(typeof restartGame==='function') restartGame(); });
+$('startBtn').addEventListener('click',function(){ overlayEl.classList.add('hide'); if(typeof startGame==='function') startGame(); });
+bestEl.textContent=cmBest();
+
+
+var DICT="able ache acid acre arch army arts auto axis baby back bake bald ball band bank bare bark barn base bath bead bean bear beat bell belt bend best bike bill bird bite blow blue boat body boil bold bolt bond bone book boot bore born boss both bowl bulb burn busy cafe cake calm camp cane cape card care cart case cash cast cave cell cent chat chef chin chip city clap clay clip club clue coal coat code coin cold comb come cook cool cope copy cord core cork corn cost crew crop crow cube cure curl cute dare dark dart dash data date dawn dead deal dear debt deck deer dent desk dial dice diet dirt dish disk dive dock doll dome door dose dove down drag draw drop drum duck duel duke dune dusk dust duty each earn ease east easy echo edge edit else emit epic even ever evil exam exit face fact fade fail fair fake fall fame farm fast fate fear feat feed feel fern feet file fill film find fine fire firm fish fist five flag flat flip flow foam fold folk fond food foot fork form fort four free frog from fuel full fund fuse gain game gate gave gaze gear gift girl give glad glow glue goal goat gold golf gone good gown grab gram gray grew grid grim grin grip grow gulf gull gust hail hair hale half hall halo hand hang hard hare harm harp hate haul hawk haze head heal heap hear heat heel heir held help herb herd here hero hide high hike hill hint hire hive hold hole holy home hood hook hoop hope horn hose host hour howl huge hull hunt hurt icon idea idle idol inch info into iron item jade jail jazz jean jeep join joke jolt jump june junk just keen keep kept kick kind king kiss kite knee knew knit knob knot know lace lack lady laid lake lamb lamp land lane last late lawn lead leaf leak lean leap left lend lens less liar lick life lift like lily limb lime line link lion list live load loaf loan lock loft logo lone long look loom loop lord lose loss lost loud love luck lung lure made maid mail main make male malt many mare mask mass mast mate maze meal mean meat melt memo mend menu mere mesh mild mile milk mill mind mine mint miss mist mode mold mole monk mood moon more moss most mote moth move much mule muse must myth nail name navy near neat neck need nest news newt next nice nine node none noon norm nose note noun open oral orca oven over pace pack pact page paid pail pain pair pale palm park part pass past path pave pawn peak pear peat peck peek peel peer pelt perk pest pick pier pile pine pink pint pipe plan play plea plot plow plug plum plus poem poet pole poll polo pond pony pool poor pore pork port pose post pour pray prey prop pull pulp pump pure push quit quiz race rack raft rage raid rail rain rake ramp rang rank rare rash rate rave read real reap rear reed reef reel rein rely rent rest rice rich ride rift rind ring rink ripe rise risk road roam roar robe rock rode role roll roof room root rope rose ruin rule rush rust sage said sail sale salt same sand sane sang sash save scan scar seal seam seat seed seek seem seen self sell send sent shed ship shoe shop shot shut sick side sigh sign silk sing sink site size skin skip slab slam slap sled slid slim slip slot slow snap snow soak soap soar sock soda soft soil sold sole some song soon sort soul soup sour span spar spin spit spot star stay stem step stew stir stop stud such suit sung sure swan swap sway swim tail take tale talk tall tame tank tape tart task team tear tell tend tent term test text than that thaw them then they thin this thud tide tidy tied tier tile tilt time tiny tire toad toil told tone took tool tore torn toss town tram tray tree trek trim trio trip true tube tuck tuna tune tusk twig twin type unit upon urge used user vain vale vane vary vase vast veil vein vent verb very vest view vine visa vote wade wage wait wake walk wall wand wane want ward ware warm warn warp wash wasp wave weak wear weed week weep weld well went wept were west what when whip whom wick wide wife wild will wind wine wing wink wipe wire wise wish with woke wolf wood wool word wore work worm worn wove wrap wren yarn yawn year yell yoga yoke your zero zest zinc zone".split(" ");
+var cur='', need='', timeLeft=12, combo=0, chain=0, bestChain=0, score=0, running=false, timer=null, used={};
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function pickStart(){
+  var cands=DICT.filter(function(w){ return w.length>=4; });
+  var w=cands[Math.floor(Math.random()*cands.length)];
+  cur=w; used={}; used[w]=1; need=w[w.length-1]; chain=0; timeLeft=12;
+  renderLc(); msgEl.className=''; msgEl.textContent='Type a word that starts with "'+need.toUpperCase()+'" and press Enter.';
+  try{ $('lcin').value=''; }catch(e){}
+}
+function renderLc(){
+  $('lcword').textContent=cur.toUpperCase();
+  $('lcletter').textContent=need.toUpperCase();
+  $('lcscore').textContent='Chain '+chain+' · Best '+bestChain;
+  $('lctime').textContent=Math.ceil(timeLeft)+'s';
+  $('lcfill').style.width=Math.max(0, Math.min(100, timeLeft/12*100))+'%';
+}
+function submit(){
+  if(!running || paused) return;
+  var inp=$('lcin'), w=(inp.value||'').toLowerCase().replace(/[^a-z]/g,'');
+  if(!w) return;
+  if(w[0]!==need){ msgEl.className='bad'; msgEl.textContent='That word must start with "'+need.toUpperCase()+'".'; return; }
+  if(DICT.indexOf(w)<0){ msgEl.className='bad'; msgEl.textContent='"'+w+'" is not in the word list — try another one.'; return; }
+  if(used[w]){ msgEl.className='bad'; msgEl.textContent='You already used "'+w+'". Pick a different word.'; return; }
+  used[w]=1; cur=w; need=w[w.length-1]; chain++; if(chain>bestChain) bestChain=chain;
+  var gain=10+Math.max(0, Math.floor(timeLeft));
+  score+=gain; setScore(score);
+  timeLeft=Math.min(12, timeLeft+0.8);
+  inp.value=''; msgEl.className='good'; msgEl.textContent='Nice! "'+w+'" +'+gain+' points — next letter '+need.toUpperCase()+'.';
+  // if no dictionary words start with the new letter, refresh chain
+  var any=DICT.some(function(x){ return x[0]===need && !used[x]; });
+  if(!any){ cur=cur; need=need; msgEl.textContent='No more words start with '+need.toUpperCase()+' — fresh chain!'; pickStart(); score=Math.max(score,0); }
+  renderLc();
+  try{ $('lcin').focus(); }catch(e){}
+}
+var msgEl, subEl=null;
+function tick(){
+  if(!running || paused) return;
+  timeLeft-=0.1;
+  renderLc();
+  if(timeLeft<=0){
+    timeLeft=0; renderLc();
+    running=false;
+    overlayEl.querySelector('h1').textContent="Time's up!";
+    overlayEl.querySelector('p').textContent='Final score: '+score+' · Longest chain: '+bestChain+' words.';
+    $('startBtn').textContent='Chain again';
+    overlayEl.classList.remove('hide');
+  }
+}
+function startGame(){
+  msgEl=$('lcmsg');
+  score=0; bestChain=0; setScore(0); pickStart();
+  running=true;
+  try{ $('lcin').focus(); }catch(e){}
+}
+function restartGame(){ overlayEl.classList.add('hide'); startGame(); }
+document.addEventListener('keydown', function(e){ if(e.key==='Enter' && running && !paused){ submit(); } });
+document.addEventListener('click', function(e){
+  if(!e.target.closest) return;
+  if(e.target.closest('#lcgo')){ if(msgEl && running && !paused) submit(); }
+});
+if(!timer) timer=setInterval(tick, 100);
+
+})();
+</script>
+</body>
+</html>
