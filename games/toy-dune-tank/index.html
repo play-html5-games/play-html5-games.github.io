@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Toy Dune Tank — playable game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFF9F6;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#25423C;-webkit-user-select:none;user-select:none;touch-action:none}
+#td-app{position:fixed;inset:0;overflow:hidden;background:#FFF9F6}
+#td-hud{position:absolute;top:0;left:0;right:0;height:40px;z-index:20;display:flex;align-items:center;gap:6px;padding:6px 8px;pointer-events:none}
+.td-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid rgba(46,196,166,.35);color:#1E4F45;font-size:.72rem;font-weight:800;line-height:1;white-space:nowrap;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+.td-chip b{font-size:.8rem;color:#FF6F61}
+.td-name{max-width:30vw;overflow:hidden;text-overflow:ellipsis}
+.td-gap{flex:1}
+#td-hud button{pointer-events:auto;border:1px solid rgba(46,196,166,.4);border-radius:999px;padding:6px 9px;font:inherit;font-size:.68rem;font-weight:800;background:rgba(255,255,255,.92);color:#1E4F45;cursor:pointer;line-height:1;min-height:28px;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+#td-hud button:active{transform:scale(.95)}
+#muteBtn{padding:4px 7px;font-size:.86rem}
+#td-stage{position:absolute;top:40px;left:0;right:0;bottom:52px;overflow:hidden}
+#td-stage canvas{position:absolute;display:block}
+#td-pad{position:absolute;bottom:0;left:0;right:0;height:52px;z-index:20;display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 5px}
+#td-pad button{border:1px solid rgba(46,196,166,.45);border-radius:12px;padding:8px 0;width:50px;font:inherit;font-size:.6rem;font-weight:800;background:#FFFFFF;color:#1E4F45;cursor:pointer;min-height:40px;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+#td-pad button:active{transform:scale(.94);background:#EAF7F3}
+#fireBtn{width:70px;background:#FF6F61;color:#FFFFFF;border-color:#FF6F61;font-size:.72rem;letter-spacing:.06em;box-shadow:0 4px 12px rgba(255,111,97,.35)}
+#overlay,#pauseOverlay{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:56px 18px 24px;background:linear-gradient(180deg,rgba(255,249,246,.97),rgba(234,250,243,.96))}
+#overlay.hide{display:none}
+#overlay h1{margin:0;font-size:clamp(1.45rem,5vw,2.1rem);line-height:1.05;color:#1E4F45}
+#overlay p{margin:0;max-width:450px;font-size:.88rem;line-height:1.45;color:#5C6F69}
+.td-btn{border:0;border-radius:999px;padding:13px 30px;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;background:#FF6F61;color:#FFFFFF;box-shadow:0 8px 20px rgba(255,111,97,.35)}
+.td-btn:active{transform:scale(.96)}
+#pauseOverlay{display:none;background:rgba(37,66,60,.5);color:#fff}
+#pauseOverlay.show{display:flex}
+#pauseOverlay strong{font-size:1.4rem}
+body.cover #td-hud,body.cover #td-pad{display:none}
+body.cover #td-stage{top:0;bottom:0}
+@media (max-width:470px){.td-name{display:none}.td-chip{padding:4px 7px;font-size:.64rem}.td-chip b{font-size:.72rem}#td-hud{gap:4px;padding:6px 6px}#td-hud button{padding:5px 7px;font-size:.6rem}#td-pad{gap:3px}#td-pad button{width:46px;font-size:.54rem}#fireBtn{width:62px;font-size:.64rem}}
+</style>
+</head>
+<body>
+<div id="td-app">
+  <div id="td-hud">
+    <span class="td-chip td-name">Toy Dune Tank</span>
+    <span class="td-chip">Score <b id="score">0</b></span>
+    <span class="td-chip">Best <b id="best">0</b></span>
+    <span class="td-gap"></span>
+    <button type="button" id="muteBtn" aria-label="Toggle sound" aria-pressed="false">🔊</button>
+    <button type="button" id="pauseBtn">Pause</button>
+    <button type="button" id="restartBtn">Restart</button>
+  </div>
+  <div id="td-stage"><canvas id="cv" aria-label="Toy Dune Tank game"></canvas></div>
+  <div id="td-pad">
+    <button type="button" id="angDown" aria-label="Lower angle">ANG−</button>
+    <button type="button" id="angUp" aria-label="Raise angle">ANG+</button>
+    <button type="button" id="pwrDown" aria-label="Less power">PWR−</button>
+    <button type="button" id="pwrUp" aria-label="More power">PWR+</button>
+    <button type="button" id="fireBtn" aria-label="Fire">FIRE</button>
+  </div>
+  <div id="overlay">
+    <h1>Toy Dune Tank</h1>
+    <p>Set the barrel angle and charge, then fire over the dune. Watch the wind arrow — it bends every shell. Take the first shot of each round to land the opening hit.</p>
+    <button type="button" id="startBtn" class="td-btn">Start</button>
+  </div>
+  <div id="pauseOverlay"><strong>Paused</strong><button type="button" id="resumeBtn" class="td-btn">Resume</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=640,H=400;
+var GROUND=320, PLAYER_X=110, ENEMY_X=530, PIVOT_Y=286;
+var $=function(id){return document.getElementById(id)};
+var cv=$('cv'), ctx=cv.getContext('2d');
+var stageEl=$('td-stage'), scoreEl=$('score'), bestEl=$('best');
+var overlayEl=$('overlay'), pauseOverlayEl=$('pauseOverlay'), pauseBtn=$('pauseBtn'), muteBtn=$('muteBtn');
+var cover = location.search.indexOf('cover=1')>=0;
+if(cover){ document.body.classList.add('cover'); }
+
+/* ---------- sound: CoralMint bright pops & boings ---------- */
+var muted=false; try{ muted = localStorage.getItem('sfx_muted')==='1'; }catch(e){}
+muteBtn.textContent = muted ? '🔇' : '🔊';
+muteBtn.setAttribute('aria-pressed', muted?'true':'false');
+var AC=window.AudioContext||window.webkitAudioContext, actx=null, noiseBuf=null;
+function ensureAudio(){
+  if(muted) return null;
+  try{
+    if(!actx && AC){
+      actx=new AC();
+      var len=Math.floor(actx.sampleRate*0.3), buf=actx.createBuffer(1,len,actx.sampleRate), d=buf.getChannelData(0);
+      for(var i=0;i<len;i++) d[i]=Math.random()*2-1;
+      noiseBuf=buf;
+    }
+    if(actx){ if(actx.state==='suspended'){ var pr=actx.resume(); if(pr&&pr.catch) pr.catch(function(){}); } return actx; }
+  }catch(e){}
+  return null;
+}
+function tone(freq,dur,type,vol,delay,slide){
+  var a=ensureAudio(); if(!a) return;
+  try{
+    var t=a.currentTime+(delay||0);
+    var o=a.createOscillator(), g=a.createGain();
+    o.type=type||'sine';
+    o.frequency.setValueAtTime(freq,t);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,slide), t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0003,vol||0.12), t+0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+function noise(dur,vol,delay){
+  var a=ensureAudio(); if(!a||!noiseBuf) return;
+  try{
+    var t=a.currentTime+(delay||0);
+    var s=a.createBufferSource(); s.buffer=noiseBuf;
+    var f=a.createBiquadFilter(); f.type='lowpass'; f.frequency.value=700;
+    var g=a.createGain();
+    g.gain.setValueAtTime(Math.max(0.0003,vol||0.12),t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    s.connect(f); f.connect(g); g.connect(a.destination);
+    s.start(t); s.stop(t+dur+0.02);
+  }catch(e){}
+}
+var sfx={
+  tap:function(){ tone(880,0.05,'sine',0.05); },
+  click:function(){ tone(660,0.04,'triangle',0.05); },
+  fire:function(){ tone(150,0.22,'triangle',0.22,0,50); tone(90,0.3,'sine',0.16,0,40); noise(0.12,0.1,0); },
+  aiFire:function(){ tone(120,0.22,'triangle',0.2,0,45); noise(0.12,0.09,0); },
+  boom:function(){ noise(0.34,0.24,0); tone(80,0.34,'sine',0.2,0,30); tone(220,0.1,'triangle',0.09,0,80); },
+  hurt:function(){ tone(260,0.14,'sine',0.14,0,170); },
+  win:function(){ [523,659,784,1047].forEach(function(f,i){ tone(f,0.22,'triangle',0.13,i*0.08); }); },
+  fail:function(){ tone(330,0.18,'sine',0.12,0,220); tone(220,0.3,'sine',0.1,0.15,150); }
+};
+muteBtn.addEventListener('click',function(){
+  muted=!muted;
+  try{ localStorage.setItem('sfx_muted', muted?'1':'0'); }catch(e){}
+  muteBtn.textContent = muted?'🔇':'🔊';
+  muteBtn.setAttribute('aria-pressed', muted?'true':'false');
+  if(!muted) sfx.tap();
+});
+['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev, function(){ ensureAudio(); }, {passive:true}); });
+
+function fit(){
+  var r=stageEl.getBoundingClientRect();
+  var sc=Math.min(r.width/W, r.height/H);
+  var w=Math.max(1,Math.floor(W*sc)), h=Math.max(1,Math.floor(H*sc));
+  cv.style.width=w+'px'; cv.style.height=h+'px';
+  cv.style.left=Math.floor((r.width-w)/2)+'px'; cv.style.top=Math.floor((r.height-h)/2)+'px';
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',fit);
+
+/* ---------- physics ---------- */
+var G=520, K=7, WIND_K=13;
+function muzzle(angleDeg, side){
+  var a=angleDeg*Math.PI/180;
+  var bx = side==='p' ? PLAYER_X : ENEMY_X;
+  var dirx = side==='p' ? 1 : -1;
+  return {x: bx + dirx*Math.cos(a)*24, y: PIVOT_Y - Math.sin(a)*24};
+}
+function simulate(x,y,vx,vy,wind,steps,dt){
+  var pts=[];
+  for(var i=0;i<steps;i++){
+    vy+=G*dt; vx+=wind*WIND_K*dt;
+    x+=vx*dt; y+=vy*dt;
+    pts.push({x:x,y:y});
+    if(y>=GROUND) break;
+  }
+  return pts;
+}
+
+/* ---------- state ---------- */
+var state='idle', paused=false, score=0, round=1;
+var angle=45, power=65, wind=0, playerHP=100, enemyHP=100;
+var enemyAngle=45, enemyPower=65;
+var shell=null, stateT=0, aiPlan=null;
+var particles=[], floats=[], smoke=[], bannerMsg='', bannerSub='', bannerT=0;
+var keys={angL:false,angR:false,pwrL:false,pwrR:false};
+var time=0, last=0, shake=0, confetti=0, clouds=[];
+var best=0; try{ best=Number(localStorage.getItem('gx_toy-dune-tank_best')||0)||0; }catch(e){}
+bestEl.textContent=best;
+function setScore(v){ score=v; scoreEl.textContent=v; if(v>best){ best=v; try{ localStorage.setItem('gx_toy-dune-tank_best',String(v)); }catch(e){} } bestEl.textContent=best; }
+function addScore(v){ setScore(score+v); }
+function setPaused(v){ paused=!!v; pauseOverlayEl.classList.toggle('show',paused); pauseBtn.textContent=paused?'Resume':'Pause'; if(!paused) last=0; }
+pauseBtn.addEventListener('click', function(){ sfx.tap(); setPaused(!paused); });
+$('resumeBtn').addEventListener('click', function(){ sfx.tap(); setPaused(false); });
+$('restartBtn').addEventListener('click', function(){ sfx.tap(); setPaused(false); startGame(); });
+$('startBtn').addEventListener('click', function(){ sfx.tap(); startGame(); });
+
+function resetOverlayCopy(){
+  overlayEl.querySelector('h1').textContent='Toy Dune Tank';
+  overlayEl.querySelector('p').textContent='Set the barrel angle and charge, then fire over the dune. Watch the wind arrow — it bends every shell. Take the first shot of each round to land the opening hit.';
+  $('startBtn').textContent='Start';
+}
+function startGame(){
+  resetOverlayCopy();
+  overlayEl.classList.add('hide');
+  setPaused(false);
+  setScore(0);
+  round=1; playerHP=100; enemyHP=100;
+  wind=0; angle=45; power=65;
+  shell=null; particles=[]; floats=[]; smoke=[]; bannerT=0; confetti=0; shake=0;
+  clouds=[];
+  for(var i=0;i<4;i++) clouds.push({x:Math.random()*W, y:70+Math.random()*70, s:0.7+Math.random()*0.6, v:5+Math.random()*7});
+  state='aim'; stateT=0;
+  bannerT=1.3; bannerMsg='ROUND 1'; bannerSub='Your shot · wind calm';
+}
+function burstFx(x,y,color,n,spd){
+  for(var i=0;i<n;i++){
+    var a=Math.random()*Math.PI*2, sp=(spd||130)*(0.3+Math.random());
+    particles.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0.4+Math.random()*0.45,max:0.85,c:color,s:2+Math.random()*2.8});
+  }
+}
+function addFloat(x,y,text,color,big){ floats.push({x:x,y:y,t:0.95,text:text,c:color||'#FF6F61',big:!!big}); }
+
+function firePlayer(){
+  if(state!=='aim') return;
+  var m=muzzle(angle,'p');
+  var a=angle*Math.PI/180, v=power*K;
+  shell={x:m.x, y:m.y, vx:Math.cos(a)*v, vy:-Math.sin(a)*v, side:'p', minD:1e9, trail:[]};
+  state='fly';
+  sfx.fire(); shake=0.5;
+  for(var i=0;i<8;i++) particles.push({x:m.x,y:m.y,vx:20+Math.random()*90,vy:-30-Math.random()*40,life:0.3,max:0.3,c:'#E9C98F',s:2+Math.random()*2});
+}
+function fireAI(){
+  var m=muzzle(enemyAngle,'e');
+  var a=enemyAngle*Math.PI/180, v=enemyPower*K;
+  shell={x:m.x, y:m.y, vx:-Math.cos(a)*v, vy:-Math.sin(a)*v, side:'e', minD:1e9, trail:[]};
+  state='aiFly';
+  sfx.aiFire(); shake=0.4;
+}
+function planAI(){
+  // find the best angle+power to land near the player, then add human error
+  var bestErr=1e9, bestA=45, bestP=60;
+  for(var ang=15; ang<=80; ang+=2.5){
+    for(var pw=15; pw<=100; pw+=3){
+      var m=muzzle(ang,'e');
+      var a=ang*Math.PI/180, v=pw*K;
+      var x=m.x, y=m.y, vx=-Math.cos(a)*v, vy=-Math.sin(a)*v, gy=0, err=1e9;
+      for(var s=0;s<240;s++){
+        vy+=G*(1/60); vx+=wind*WIND_K*(1/60); x+=vx*(1/60); y+=vy*(1/60);
+        if(y>=GROUND-16){ err=Math.abs(x-PLAYER_X); break; }
+      }
+      if(err<bestErr){ bestErr=err; bestA=ang; bestP=pw; }
+    }
+  }
+  var eA=(Math.random()*2-1)*2.8, eP=(Math.random()*2-1)*2.6;
+  return {angle:Math.max(12, Math.min(82, bestA+eA)), power:Math.max(12, Math.min(100, bestP+eP))};
+}
+
+function impact(x,y,side,minD){
+  // resolve hit on target tank (minD = closest approach of the shell to the tank centre)
+  var tx = side==='p' ? ENEMY_X : PLAYER_X;
+  var ty = PIVOT_Y-14;
+  if(minD===undefined) minD=Math.hypot(x-tx, y-ty);
+  var direct = minD<27;
+  var dmg=0;
+  if(direct){ dmg=34+Math.floor(Math.random()*9); x=tx; y=ty; }
+  else if(minD<78) dmg=10+Math.floor(Math.random()*8);
+  if(side==='p'){
+    burstFx(x,y,'#FFD166',direct?20:10,direct?190:120);
+    if(dmg>0){
+      enemyHP=Math.max(0, enemyHP-dmg);
+      var pts=dmg*2+(direct?50:0);
+      addScore(score+pts);
+      addFloat(tx, ty-34, (direct?'DIRECT +':'HIT +')+pts, '#FF6F61', true);
+      burstFx(tx,ty,'#FF6F61',12,150);
+      sfx.boom(); shake=direct?1.1:0.7;
+      if(enemyHP<=0){ roundWon(); return; }
+    } else {
+      sfx.boom(); shake=0.4;
+      addFloat(x, y-16, 'MISS', '#8FA39D');
+    }
+    // enemy turn
+    state='aiThink'; stateT=0.9; aiPlan=planAI();
+  } else {
+    burstFx(x,y,'#FFD166',direct?20:10,direct?190:120);
+    if(dmg>0){
+      playerHP=Math.max(0, playerHP-dmg);
+      addFloat(tx, ty-34, '-'+dmg, '#FF6F61', true);
+      burstFx(tx,ty,'#FF6F61',12,150);
+      sfx.hurt(); sfx.boom(); shake=direct?1.1:0.7;
+      if(playerHP<=0){ gameOver(); return; }
+    } else {
+      sfx.boom(); shake=0.4;
+      addFloat(x, y-16, 'MISS', '#8FA39D');
+    }
+    // new round, new wind
+    nextRoundSetup();
+  }
+}
+function nextRoundSetup(){
+  var w=Math.round((Math.random()*2-1)*5.2*10)/10;
+  wind=w;
+  state='aim';
+  bannerT=1.2; bannerMsg='ROUND '+round; bannerSub= w===0 ? 'Wind calm · your shot' : ('Wind '+(w>0?'→':'←')+' '+Math.abs(w).toFixed(1)+' · your shot');
+}
+function roundWon(){
+  round++;
+  var bonus=500+playerHP*3;
+  addScore(score+bonus);
+  bannerT=1.7; bannerMsg='ROUND WON'; bannerSub='+'+bonus+' · next tank incoming';
+  sfx.win(); confetti=1.6;
+  for(var i=0;i<30;i++) particles.push({x:Math.random()*W, y:-10-Math.random()*60, vx:(Math.random()-0.5)*80, vy:60+Math.random()*110, life:2.0, max:2.0, c:['#FF6F61','#46C4A6','#FFD166','#7BD3EA'][i%4], s:4+Math.random()*3});
+  state='roundEnd'; stateT=1.9;
+}
+function gameOver(){
+  state='over'; stateT=1.1;
+  bannerT=1.1; bannerMsg='TANK DOWN'; bannerSub='';
+  sfx.fail();
+}
+function showGameOver(){
+  overlayEl.querySelector('h1').textContent='Dune Duel Lost';
+  overlayEl.querySelector('p').textContent='Score '+score+' · reached round '+round+'. Adjust for the wind and try to hold the dune.';
+  $('startBtn').textContent='Try again';
+  overlayEl.classList.remove('hide');
+}
+function nextRoundStart(){
+  enemyHP=100+Math.min(60, (round-1)*12);
+  playerHP=Math.min(100, playerHP+15);
+  angle=45; power=65;
+  nextRoundSetup();
+  bannerT=1.3; bannerMsg='ROUND '+round; bannerSub='Enemy armor '+enemyHP+' · your shot';
+}
+
+/* ---------- input ---------- */
+window.addEventListener('keydown', function(e){
+  var k=e.key;
+  if(k==='ArrowLeft'||k==='a'||k==='A'){ keys.angL=true; e.preventDefault(); }
+  else if(k==='ArrowRight'||k==='d'||k==='D'){ keys.angR=true; e.preventDefault(); }
+  else if(k==='ArrowUp'||k==='w'||k==='W'){ keys.pwrR=true; e.preventDefault(); }
+  else if(k==='ArrowDown'||k==='s'||k==='S'){ keys.pwrL=true; e.preventDefault(); }
+  else if(k===' '||k==='Spacebar'){ e.preventDefault(); if(!e.repeat) firePlayer(); }
+});
+window.addEventListener('keyup', function(e){
+  var k=e.key;
+  if(k==='ArrowLeft'||k==='a'||k==='A') keys.angL=false;
+  else if(k==='ArrowRight'||k==='d'||k==='D') keys.angR=false;
+  else if(k==='ArrowUp'||k==='w'||k==='W') keys.pwrR=false;
+  else if(k==='ArrowDown'||k==='s'||k==='S') keys.pwrL=false;
+});
+function bindHold(id, key, fn){
+  var b=$(id);
+  b.addEventListener('pointerdown', function(e){ e.preventDefault(); keys[key]=true; if(b.setPointerCapture){ try{ b.setPointerCapture(e.pointerId); }catch(err){} } if(fn) fn(); });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(function(ev){ b.addEventListener(ev, function(){ keys[key]=false; }); });
+}
+bindHold('angDown','angR'); bindHold('angUp','angL'); bindHold('pwrDown','pwrL'); bindHold('pwrUp','pwrR');
+$('fireBtn').addEventListener('pointerdown', function(e){ e.preventDefault(); firePlayer(); });
+
+/* ---------- update ---------- */
+function update(dt){
+  time+=dt;
+  shake=Math.max(0, shake-dt*3.2);
+  if(bannerT>0) bannerT-=dt;
+  if(confetti>0) confetti-=dt;
+  for(var i=particles.length-1;i>=0;i--){
+    var p=particles[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=(confetti>0 && p.life>1.2 ? 200*dt : 120*dt); p.life-=dt;
+    if(p.life<=0) particles.splice(i,1);
+  }
+  for(i=smoke.length-1;i>=0;i--){ smoke[i].y-=22*dt; smoke[i].x+=wind*4*dt; smoke[i].life-=dt; if(smoke[i].life<=0) smoke.splice(i,1); }
+  for(i=floats.length-1;i>=0;i--){ var f=floats[i]; f.y-=30*dt; f.t-=dt; if(f.t<=0) floats.splice(i,1); }
+  for(i=0;i<clouds.length;i++){ clouds[i].x+=clouds[i].v*dt; if(clouds[i].x>W+90) clouds[i].x=-90; }
+
+  if(state==='aim'){
+    var changed=false;
+    if(keys.angL){ angle=Math.min(82, angle+42*dt); changed=true; }
+    if(keys.angR){ angle=Math.max(12, angle-42*dt); changed=true; }
+    if(keys.pwrR){ power=Math.min(100, power+46*dt); changed=true; }
+    if(keys.pwrL){ power=Math.max(12, power-46*dt); changed=true; }
+    if(changed){
+      angle=Math.round(angle*10)/10; power=Math.round(power*10)/10;
+      if(Math.random()<0.25) sfx.click();
+    }
+  } else if(state==='fly' || state==='aiFly'){
+    var sub=3, sdt=dt/sub;
+    for(var s=0;s<sub && shell;s++){
+      shell.vy+=G*sdt; shell.vx+=wind*WIND_K*sdt;
+      shell.x+=shell.vx*sdt; shell.y+=shell.vy*sdt;
+      var tcx = state==='fly' ? ENEMY_X : PLAYER_X, tcy = PIVOT_Y-14;
+      var dd = Math.hypot(shell.x-tcx, shell.y-tcy);
+      if(dd<shell.minD) shell.minD=dd;
+      if(shell.y>=GROUND-4){ var ix=shell.x, md=shell.minD; shell=null; impact(ix, GROUND-4, state==='fly'?'p':'e', md); break; }
+      if(shell.x<-20 || shell.x>W+20){ var md2=shell.minD; shell=null; impact(-40, GROUND, state==='fly'?'p':'e', md2); break; }
+      if(Math.random()<0.35){ smoke.push({x:shell.x, y:shell.y, r:3+Math.random()*3, life:0.5}); }
+    }
+  } else if(state==='aiThink'){
+    stateT-=dt;
+    if(stateT<=0){
+      enemyAngle=aiPlan.angle; enemyPower=aiPlan.power;
+      fireAI();
+    }
+  } else if(state==='roundEnd'){
+    stateT-=dt;
+    if(stateT<=0){ nextRoundStart(); }
+  } else if(state==='over'){
+    stateT-=dt;
+    if(stateT<=0){ showGameOver(); state='dead'; }
+  }
+}
+
+/* ---------- render ---------- */
+function circleRect(cx,cy,ang){
+  ctx.save();
+  ctx.translate(cx, cy); ctx.rotate(ang); ctx.restore();
+}
+function drawTank(px, py, angDeg, facingLeft, body, accent, dead){
+  var a=angDeg*Math.PI/180;
+  ctx.save();
+  ctx.translate(px, GROUND);
+  // shadow
+  ctx.fillStyle='rgba(37,66,60,.14)'; ctx.beginPath(); ctx.ellipse(0, 8, 34, 7, 0, 0, Math.PI*2); ctx.fill();
+  // tracks
+  ctx.fillStyle='#4B4136';
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-28,-16,56,16,7) : ctx.rect(-28,-16,56,16); ctx.fill();
+  ctx.fillStyle='#7A6A57';
+  for(var k=-22;k<=18;k+=10) ctx.fillRect(k,-13,6,10);
+  // hull blocks
+  ctx.fillStyle = dead ? '#9aa8a4' : body;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-24,-34,48,20,6) : ctx.rect(-24,-34,48,20); ctx.fill();
+  ctx.strokeStyle=accent; ctx.lineWidth=2; ctx.stroke();
+  // turret dome
+  ctx.beginPath(); ctx.arc(0,-34,13,Math.PI,0); ctx.closePath(); ctx.fillStyle=dead?'#9aa8a4':accent; ctx.fill();
+  ctx.strokeStyle='#FFFFFF'; ctx.lineWidth=1.5; ctx.stroke();
+  // barrel
+  ctx.save();
+  ctx.translate(0,-34);
+  var ba = facingLeft ? -(Math.PI - a) : -a;
+  ctx.rotate(ba);
+  ctx.fillStyle='#4B4136';
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0,-4,30,8,4) : ctx.rect(0,-4,30,8); ctx.fill();
+  ctx.fillStyle=accent; ctx.fillRect(24,-5,6,10);
+  ctx.restore();
+  ctx.restore();
+}
+function draw(){
+  ctx.save();
+  if(shake>0) ctx.translate((Math.random()-0.5)*shake*9,(Math.random()-0.5)*shake*9);
+  // sky
+  var g=ctx.createLinearGradient(0,0,0,GROUND);
+  g.addColorStop(0,'#8FD8F8'); g.addColorStop(0.62,'#FFE7C4'); g.addColorStop(1,'#FFEFD2');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,GROUND);
+  // sun
+  ctx.save(); ctx.translate(88,86);
+  ctx.fillStyle='rgba(255,209,102,.28)'; ctx.beginPath(); ctx.arc(0,0,48,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#FFD166'; ctx.beginPath(); ctx.arc(0,0,26,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+  // clouds
+  for(var i=0;i<clouds.length;i++){
+    var c=clouds[i];
+    ctx.fillStyle='rgba(255,255,255,.85)';
+    ctx.beginPath(); ctx.ellipse(c.x,c.y,32*c.s,13*c.s,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(c.x+16*c.s,c.y-7*c.s,20*c.s,11*c.s,0,0,Math.PI*2); ctx.fill();
+  }
+  // sea band
+  ctx.fillStyle='#7BD3EA'; ctx.fillRect(0,246,W,34);
+  ctx.fillStyle='rgba(255,255,255,.5)';
+  for(i=0;i<10;i++){ var wx=(i*83+time*18)%(W+40)-20; ctx.fillRect(wx, 254+(i%3)*7, 26, 3); }
+  // sand ground
+  var sg=ctx.createLinearGradient(0,GROUND-10,0,H);
+  sg.addColorStop(0,'#FFE3A8'); sg.addColorStop(1,'#F7CE86');
+  ctx.fillStyle=sg; ctx.fillRect(0,GROUND-6,W,H-GROUND+6);
+  ctx.fillStyle='#F1BE70';
+  for(i=0;i<26;i++){ var bx=(i*71)%W, by=GROUND+4+(i*37)%(H-GROUND-10); ctx.fillRect(bx,by,10,4); }
+  // dune blocks (toy bricks)
+  ctx.fillStyle='#F3C98C';
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0,GROUND-18,110,26,8) : ctx.rect(0,GROUND-18,110,26); ctx.fill();
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(540,GROUND-16,100,24,8) : ctx.rect(540,GROUND-16,100,24); ctx.fill();
+  // wind indicator (top centre, under hud)
+  ctx.save();
+  ctx.translate(320, 62);
+  ctx.fillStyle='rgba(255,255,255,.88)';
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-74,-17,148,34,17) : ctx.rect(-74,-17,148,34); ctx.fill();
+  ctx.strokeStyle='rgba(46,196,166,.4)'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.textAlign='center'; ctx.font='800 10px "Segoe UI",system-ui,sans-serif'; ctx.fillStyle='#5C6F69';
+  ctx.fillText('WIND', 0, -4);
+  ctx.strokeStyle='#1E4F45'; ctx.lineWidth=2.6; ctx.lineCap='round';
+  var wl=Math.abs(wind)*9;
+  ctx.beginPath(); ctx.moveTo(-Math.sign(wind)*wl/2, 7); ctx.lineTo(Math.sign(wind)*wl/2, 7); ctx.stroke();
+  if(Math.abs(wind)>0.1){
+    ctx.beginPath(); ctx.moveTo(Math.sign(wind)*wl/2, 7); ctx.lineTo(Math.sign(wind)*wl/2-Math.sign(wind)*7, 2); ctx.moveTo(Math.sign(wind)*wl/2, 7); ctx.lineTo(Math.sign(wind)*wl/2-Math.sign(wind)*7, 12); ctx.stroke();
+    ctx.fillStyle='#1E4F45'; ctx.font='800 11px "Segoe UI",system-ui,sans-serif';
+    ctx.fillText(Math.abs(wind).toFixed(1), 0, 21);
+  } else { ctx.fillStyle='#8FA39D'; ctx.font='800 11px "Segoe UI",system-ui,sans-serif'; ctx.fillText('calm', 0, 21); }
+  ctx.restore();
+  // tanks
+  drawTank(PLAYER_X, GROUND, angle, false, '#46C4A6', '#FF6F61', playerHP<=0);
+  drawTank(ENEMY_X, GROUND, enemyAngle, true, '#FF9A6B', '#7A4BD6', enemyHP<=0);
+  // hp bars
+  function hpBar(x, y, hp, max, label, col){
+    ctx.fillStyle='rgba(255,255,255,.88)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x-36,y-8,72,16,8) : ctx.rect(x-36,y-8,72,16); ctx.fill();
+    ctx.fillStyle='rgba(37,66,60,.12)'; ctx.fillRect(x-31,y-3,62,6);
+    ctx.fillStyle=col; ctx.fillRect(x-31,y-3,62*Math.max(0,hp)/max,6);
+    ctx.fillStyle='#25423C'; ctx.font='800 9px "Segoe UI",system-ui,sans-serif'; ctx.textAlign='center';
+    ctx.fillText(label+' '+Math.max(0,Math.round(hp)), x, y-10);
+  }
+  hpBar(PLAYER_X, GROUND-88, playerHP, 100, 'YOU', '#46C4A6');
+  hpBar(ENEMY_X, GROUND-88, enemyHP, 100+Math.min(60,(round-1)*12), 'RIVAL', '#FF6F61');
+  // aim info + predictor
+  if(state==='aim'){
+    ctx.save();
+    ctx.fillStyle='rgba(255,255,255,.9)';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(10, 96, 150, 46, 12) : ctx.rect(10, 96, 150, 46); ctx.fill();
+    ctx.strokeStyle='rgba(46,196,166,.4)'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle='#1E4F45'; ctx.font='800 11px "Segoe UI",system-ui,sans-serif'; ctx.textAlign='left';
+    ctx.fillText('ANGLE '+Math.round(angle)+'°', 20, 116);
+    ctx.fillText('POWER '+Math.round(power), 20, 134);
+    // power bar
+    ctx.fillStyle='rgba(37,66,60,.12)'; ctx.fillRect(90, 110, 60, 7);
+    ctx.fillStyle='#FF6F61'; ctx.fillRect(90, 110, 60*power/100, 7);
+    ctx.restore();
+    // dotted predictor
+    var m=muzzle(angle,'p'), a=angle*Math.PI/180, v=power*K;
+    var pts=simulate(m.x, m.y, Math.cos(a)*v, -Math.sin(a)*v, wind, 14, 0.07);
+    for(i=0;i<pts.length;i++){
+      ctx.globalAlpha=Math.max(0.15, 0.75-(i/pts.length)*0.6);
+      ctx.fillStyle='#FF6F61';
+      ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, 2.6, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+  // shell & smoke
+  for(i=0;i<smoke.length;i++){
+    var sm=smoke[i];
+    ctx.globalAlpha=Math.max(0, sm.life/0.5)*0.5;
+    ctx.fillStyle='#FFF7E6'; ctx.beginPath(); ctx.arc(sm.x,sm.y,sm.r,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  if(shell){
+    ctx.save(); ctx.shadowColor='#FF6F61'; ctx.shadowBlur=12;
+    ctx.fillStyle='#4B4136'; ctx.beginPath(); ctx.arc(shell.x,shell.y,6,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#FFD166'; ctx.beginPath(); ctx.arc(shell.x-1,shell.y-1,3,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  // particles
+  for(i=0;i<particles.length;i++){
+    var p=particles[i];
+    ctx.globalAlpha=Math.max(0,p.life/p.max); ctx.fillStyle=p.c;
+    ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s);
+  }
+  ctx.globalAlpha=1;
+  // floats
+  for(i=0;i<floats.length;i++){
+    var f=floats[i];
+    ctx.globalAlpha=Math.max(0,Math.min(1,f.t/0.5));
+    ctx.fillStyle=f.c; ctx.textAlign='center';
+    ctx.font=(f.big?'800 20px':'800 14px')+' "Segoe UI",system-ui,sans-serif';
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha=1;
+  // turn indicator
+  if(state==='aiThink' || state==='aiFly'){
+    ctx.fillStyle='rgba(255,255,255,.9)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(W/2-64, 96, 128, 26, 13) : ctx.rect(W/2-64,96,128,26); ctx.fill();
+    ctx.fillStyle='#FF6F61'; ctx.font='800 13px "Segoe UI",system-ui,sans-serif'; ctx.textAlign='center';
+    ctx.fillText('INCOMING!', W/2, 114);
+  }
+  // banner
+  if(bannerT>0 && bannerMsg){
+    ctx.save(); ctx.globalAlpha=Math.min(1,bannerT/0.3); ctx.textAlign='center';
+    ctx.fillStyle='#FF6F61'; ctx.font='800 28px "Segoe UI",system-ui,sans-serif';
+    ctx.fillText(bannerMsg, W/2, 168);
+    ctx.fillStyle='#1E4F45'; ctx.font='800 14px "Segoe UI",system-ui,sans-serif';
+    ctx.fillText(bannerSub, W/2, 192);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function frame(ts){
+  if(!last) last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000); last=ts;
+  if(!paused && state!=='idle' && state!=='dead') update(dt);
+  if(!paused) draw();
+  requestAnimationFrame(frame);
+}
+
+window.__dbg=function(){
+  return {state:state, score:score, round:round, angle:angle, power:power, wind:wind,
+          playerHP:playerHP, enemyHP:enemyHP, shell:shell?{x:shell.x,y:shell.y}:null,
+          eAngle:enemyAngle, ePower:enemyPower, paused:paused};
+};
+fit(); draw(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
