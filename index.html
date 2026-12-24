@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://play-html5-games.github.io/">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#FFF9F6">
+<meta name="theme-color" content="#F1F7F4">
 <link rel="icon" type="image/svg+xml" href="/img/logo.svg">
 <link rel="stylesheet" href="/css/site.css">
 <script>
@@ -58,135 +58,246 @@ gtag('consent', 'default', {
 <header class="cm-topbar">
   <a class="cm-brand" href="/" aria-label="CoralMint home">
     <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="28" height="28">
-    <span class="cm-brand-name">CoralMint</span>
+    <span class="cm-brand-name"><span class="cm-brand-coral">Coral</span><span class="cm-brand-mint">Mint</span></span>
   </a>
-  <nav class="cm-pillbar" aria-label="Main navigation">
-    <a class="cm-pill cm-pill-all" href="/#games">All games</a>
-    <a class="cm-pill" href="/category/toss-and-aim/">Toss &amp; Aim</a>
-<a class="cm-pill" href="/category/balance-and-bounce/">Balance &amp; Bounce</a>
-<a class="cm-pill" href="/category/word-play/">Word Play</a>
-
-  </nav>
-  <a class="cm-toplink" href="/about/">About</a>
+  <form class="cm-search" role="search" data-cm-search-form>
+    <svg class="cm-search-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <input class="cm-search-input" type="search" name="q" placeholder="Search games" aria-label="Search games" autocomplete="off" spellcheck="false" data-cm-search>
+  </form>
+  <button type="button" class="cm-catbtn" data-cm-sheet-open aria-controls="cm-sheet" aria-expanded="false" aria-label="Open categories">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    <span class="cm-catbtn-label">Categories</span>
+  </button>
 </header>
+
+<div class="cm-sheet" id="cm-sheet" hidden role="dialog" aria-modal="true" aria-label="Browse categories">
+  <div class="cm-sheet-backdrop" data-cm-sheet-close></div>
+  <div class="cm-sheet-panel">
+    <div class="cm-sheet-head">
+      <p class="cm-sheet-title">Browse categories</p>
+      <button type="button" class="cm-sheet-close" data-cm-sheet-close aria-label="Close categories">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <nav class="cm-sheet-list" aria-label="Categories">
+      <a class="cm-sheet-row cm-sheet-row-all" href="/#games" data-cm-chip-link="all">
+        <span class="cm-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+        <span class="cm-sheet-name">All games</span>
+        <span class="cm-sheet-go" aria-hidden="true">→</span>
+      </a>
+      <a class="cm-sheet-row" href="/category/toss-and-aim/" data-cm-chip-link="toss-and-aim">
+  <span class="cm-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 10c3 2 11 2 14 0M9 20l3-3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+  <span class="cm-sheet-name">Toss &amp; Aim</span>
+  <span class="cm-sheet-go" aria-hidden="true">→</span>
+</a>
+<a class="cm-sheet-row" href="/category/balance-and-bounce/" data-cm-chip-link="balance-and-bounce">
+  <span class="cm-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="4" y="15" width="16" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="6" y="10" width="12" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="5" width="6" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+  <span class="cm-sheet-name">Balance &amp; Bounce</span>
+  <span class="cm-sheet-go" aria-hidden="true">→</span>
+</a>
+<a class="cm-sheet-row" href="/category/word-play/" data-cm-chip-link="word-play">
+  <span class="cm-sheet-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 10h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+  <span class="cm-sheet-name">Word Play</span>
+  <span class="cm-sheet-go" aria-hidden="true">→</span>
+</a>
+
+      <a class="cm-sheet-row" href="/about/"><span class="cm-sheet-name">About CoralMint</span><span class="cm-sheet-go" aria-hidden="true">→</span></a>
+      <a class="cm-sheet-row" href="/contact/"><span class="cm-sheet-name">Contact</span><span class="cm-sheet-go" aria-hidden="true">→</span></a>
+    </nav>
+  </div>
+</div>
+
+<button type="button" class="cm-fab" data-cm-sheet-open aria-controls="cm-sheet" aria-expanded="false" aria-label="Browse categories">
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+  <span>Categories</span>
+</button>
 
 <main id="main" class="cm-main">
 <h1 class="cm-sr-only">Light little games for a sunny five-minute break</h1>
 
-<section id="games" class="cm-flow-wrap" aria-label="All games">
-  <div class="cm-flow">
-    <article class="cm-bubble">
-  <a class="cm-bubble-link" href="/game/basket-toss/">
-    <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/basket-toss.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+<nav class="cm-filterbar" aria-label="Filter games by category">
+  <a class="cm-chip cm-chip-on" href="/#games" data-cm-chip="all">
+    <span class="cm-chip-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+    <span class="cm-chip-name">All games</span>
+    <span class="cm-chip-n">10</span>
+  </a>
+  <a class="cm-chip" href="/category/toss-and-aim/" data-cm-chip="toss-and-aim">
+  <span class="cm-chip-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 10c3 2 11 2 14 0M9 20l3-3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+  <span class="cm-chip-name">Toss &amp; Aim</span>
+  <span class="cm-chip-n">3</span>
+</a>
+<a class="cm-chip" href="/category/balance-and-bounce/" data-cm-chip="balance-and-bounce">
+  <span class="cm-chip-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="4" y="15" width="16" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="6" y="10" width="12" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="5" width="6" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+  <span class="cm-chip-name">Balance &amp; Bounce</span>
+  <span class="cm-chip-n">3</span>
+</a>
+<a class="cm-chip" href="/category/word-play/" data-cm-chip="word-play">
+  <span class="cm-chip-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 10h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+  <span class="cm-chip-name">Word Play</span>
+  <span class="cm-chip-n">4</span>
+</a>
+
+</nav>
+
+<section id="games" class="cm-shelf" aria-labelledby="cm-shelf-title">
+  <div class="cm-shelf-head">
+    <h2 class="cm-shelf-title" id="cm-shelf-title">Pick a quick game</h2>
+    <p class="cm-shelf-count" data-cm-count aria-live="polite">10 games</p>
+  </div>
+  <div class="cm-board" data-cm-board>
+    <article class="cm-card cm-card-toss-and-aim" data-cm-card data-cat="toss-and-aim" data-search="Basket Toss Toss &amp; Aim Toss &amp; Aim Pull back a slingshot and sink basketball shots across ten tries per round. Easy to learn">
+  <a class="cm-card-link" href="/game/basket-toss/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/basket-toss.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-foot">
-      <span class="cm-bubble-name">Basket Toss</span>
-      <span class="cm-bubble-time">1 min play</span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Basket Toss</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Toss &amp; Aim</span>
+        <span class="cm-card-time" title="Typical round: about 1 min">&asymp;1 min</span>
+      </span>
     </span>
   </a>
 </article>
-<article class="cm-bubble">
-  <a class="cm-bubble-link" href="/game/stack-balance/">
-    <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/stack-balance.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+<article class="cm-card cm-card-balance-and-bounce" data-cm-card data-cat="balance-and-bounce" data-search="Stack Balance Balance &amp; Bounce Balance &amp; Bounce Drop sliding blocks onto a tower, trim the overhang and chase perfect combos. Easy to learn">
+  <a class="cm-card-link" href="/game/stack-balance/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/stack-balance.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-foot">
-      <span class="cm-bubble-name">Stack Balance</span>
-      <span class="cm-bubble-time">1 min play</span>
-    </span>
-  </a>
-</article>
-<article class="cm-bubble">
-  <a class="cm-bubble-link" href="/game/catapult-castle/">
-    <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/catapult-castle.webp" width="640" height="480" alt="" loading="eager" decoding="async">
-    </span>
-    <span class="cm-bubble-foot">
-      <span class="cm-bubble-name">Catapult Castle</span>
-      <span class="cm-bubble-time">1 min play</span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Stack Balance</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Balance &amp; Bounce</span>
+        <span class="cm-card-time" title="Typical round: about 1 min">&asymp;1 min</span>
+      </span>
     </span>
   </a>
 </article>
-<article class="cm-bubble">
-  <a class="cm-bubble-link" href="/game/soft-lander/">
-    <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/soft-lander.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+<article class="cm-card cm-card-toss-and-aim" data-cm-card data-cat="toss-and-aim" data-search="Catapult Castle Toss &amp; Aim Toss &amp; Aim Launch a ball from a catapult and topple three block castles with limited shots. Medium">
+  <a class="cm-card-link" href="/game/catapult-castle/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/catapult-castle.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-foot">
-      <span class="cm-bubble-name">Soft Lander</span>
-      <span class="cm-bubble-time">1 min play</span>
-    </span>
-  </a>
-</article>
-<article class="cm-bubble">
-  <a class="cm-bubble-link" href="/game/jelly-jump/">
-    <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/jelly-jump.webp" width="640" height="480" alt="" loading="eager" decoding="async">
-    </span>
-    <span class="cm-bubble-foot">
-      <span class="cm-bubble-name">Jelly Jump</span>
-      <span class="cm-bubble-time">1 min play</span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Catapult Castle</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Toss &amp; Aim</span>
+        <span class="cm-card-time" title="Typical round: about 2 min">&asymp;2 min</span>
+      </span>
     </span>
   </a>
 </article>
-<article class="cm-bubble">
-  <a class="cm-bubble-link" href="/game/bubble-tilt/">
-    <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/bubble-tilt.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+<article class="cm-card cm-card-toss-and-aim" data-cm-card data-cat="toss-and-aim" data-search="Soft Lander Toss &amp; Aim Toss &amp; Aim Rotate and thrust a tiny lander onto glowing pads with a gentle touchdown. Medium">
+  <a class="cm-card-link" href="/game/soft-lander/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/soft-lander.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-foot">
-      <span class="cm-bubble-name">Bubble Tilt</span>
-      <span class="cm-bubble-time">1 min play</span>
-    </span>
-  </a>
-</article>
-<article class="cm-bubble">
-  <a class="cm-bubble-link" href="/game/word-scramble/">
-    <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/word-scramble.webp" width="640" height="480" alt="" loading="eager" decoding="async">
-    </span>
-    <span class="cm-bubble-foot">
-      <span class="cm-bubble-name">Word Scramble</span>
-      <span class="cm-bubble-time">1 min play</span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Soft Lander</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Toss &amp; Aim</span>
+        <span class="cm-card-time" title="Typical round: about 1 min">&asymp;1 min</span>
+      </span>
     </span>
   </a>
 </article>
-<article class="cm-bubble">
-  <a class="cm-bubble-link" href="/game/letter-hang/">
-    <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/letter-hang.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+<article class="cm-card cm-card-balance-and-bounce" data-cm-card data-cat="balance-and-bounce" data-search="Jelly Jump Balance &amp; Bounce Balance &amp; Bounce Bounce a springy jelly blob up endless platforms, dodging moves and crumbles. Easy to learn">
+  <a class="cm-card-link" href="/game/jelly-jump/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/jelly-jump.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-foot">
-      <span class="cm-bubble-name">Letter Hang</span>
-      <span class="cm-bubble-time">1 min play</span>
-    </span>
-  </a>
-</article>
-<article class="cm-bubble">
-  <a class="cm-bubble-link" href="/game/word-surge/">
-    <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/word-surge.webp" width="640" height="480" alt="" loading="eager" decoding="async">
-    </span>
-    <span class="cm-bubble-foot">
-      <span class="cm-bubble-name">Word Surge</span>
-      <span class="cm-bubble-time">1 min play</span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Jelly Jump</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Balance &amp; Bounce</span>
+        <span class="cm-card-time" title="Typical round: about 1 min">&asymp;1 min</span>
+      </span>
     </span>
   </a>
 </article>
-<article class="cm-bubble">
-  <a class="cm-bubble-link" href="/game/five-letter-hunt/">
-    <span class="cm-bubble-media">
-      <img class="cm-bubble-img" src="/img/covers/five-letter-hunt.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+<article class="cm-card cm-card-balance-and-bounce" data-cm-card data-cat="balance-and-bounce" data-search="Bubble Tilt Balance &amp; Bounce Balance &amp; Bounce Tilt the board to roll a marble past walls and holes to the glowing goal. Medium">
+  <a class="cm-card-link" href="/game/bubble-tilt/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/bubble-tilt.webp" width="640" height="480" alt="" loading="eager" decoding="async">
     </span>
-    <span class="cm-bubble-foot">
-      <span class="cm-bubble-name">Five Letter Hunt</span>
-      <span class="cm-bubble-time">1 min play</span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Bubble Tilt</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Balance &amp; Bounce</span>
+        <span class="cm-card-time" title="Typical round: about 2 min">&asymp;2 min</span>
+      </span>
+    </span>
+  </a>
+</article>
+<article class="cm-card cm-card-word-play" data-cm-card data-cat="word-play" data-search="Word Scramble Word Play Word Play Unscramble shuffled letters into the hidden word with a short hint. Easy">
+  <a class="cm-card-link" href="/game/word-scramble/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/word-scramble.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+    </span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Word Scramble</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Word Play</span>
+        <span class="cm-card-time" title="Typical round: about 2 min">&asymp;2 min</span>
+      </span>
+    </span>
+  </a>
+</article>
+<article class="cm-card cm-card-word-play" data-cm-card data-cat="word-play" data-search="Letter Hang Word Play Word Play Guess the hidden word letter by letter with six lives and a helpful hint. Easy">
+  <a class="cm-card-link" href="/game/letter-hang/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/letter-hang.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+    </span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Letter Hang</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Word Play</span>
+        <span class="cm-card-time" title="Typical round: about 2 min">&asymp;2 min</span>
+      </span>
+    </span>
+  </a>
+</article>
+<article class="cm-card cm-card-word-play" data-cm-card data-cat="word-play" data-search="Word Surge Word Play Word Play Type the falling words before they reach the bottom — and keep your lives. Easy to learn">
+  <a class="cm-card-link" href="/game/word-surge/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/word-surge.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+    </span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Word Surge</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Word Play</span>
+        <span class="cm-card-time" title="Typical round: about 1 min">&asymp;1 min</span>
+      </span>
+    </span>
+  </a>
+</article>
+<article class="cm-card cm-card-word-play" data-cm-card data-cat="word-play" data-search="Five Letter Hunt Word Play Word Play Guess a five-letter word in six tries with teal and amber colour feedback. Medium">
+  <a class="cm-card-link" href="/game/five-letter-hunt/">
+    <span class="cm-card-media">
+      <img class="cm-card-img" src="/img/covers/five-letter-hunt.webp" width="640" height="480" alt="" loading="eager" decoding="async">
+    </span>
+    <span class="cm-card-rule" aria-hidden="true"></span>
+    <span class="cm-card-body">
+      <span class="cm-card-name">Five Letter Hunt</span>
+      <span class="cm-card-tags">
+        <span class="cm-card-cat">Word Play</span>
+        <span class="cm-card-time" title="Typical round: about 3 min">&asymp;3 min</span>
+      </span>
     </span>
   </a>
 </article>
 
   </div>
+  <p class="cm-empty" data-cm-empty hidden>Nothing matches that yet. Try “word”, “bounce” or tap All games.</p>
 </section>
 
 <div class="ad-gap" aria-hidden="true"></div>
