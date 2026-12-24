@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://play-html5-games.github.io/about/">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#FFF9F6">
 <link rel="icon" type="image/svg+xml" href="/img/logo.svg">
 <link rel="stylesheet" href="/css/site.css">
 <script>
@@ -32,42 +32,42 @@ gtag('consent', 'default', {
 
 </head>
 <body class="page-about">
-<a class="skip-link" href="#main">Skip to main content</a>
-<div class="consent-banner" id="consent-banner" role="region" aria-label="Cookie choices" hidden>
-  <div class="wrap consent-inner">
-    <p><strong>Your privacy choices.</strong> We store only what is needed to remember this choice. If you accept, we may also use optional analytics and advertising cookies, including Google AdSense cookies, to keep our free games running. Read the <a href="/privacy/">Privacy Policy</a>.</p>
-    <div class="consent-actions">
-      <button type="button" class="btn btn-ghost" data-consent-choice="essential">Essential only</button>
-      <button type="button" class="btn btn-primary" data-consent-choice="all">Accept all</button>
+<a class="cm-skip" href="#main">Skip to main content</a>
+<div class="cm-consent" id="cm-consent" role="region" aria-label="Cookie choices" hidden>
+  <div class="cm-consent-in">
+    <p><strong>Your privacy choices.</strong> We store only what is needed to remember this choice. If you accept, we may also use optional analytics and advertising cookies, including Google AdSense cookies, to keep these free casual games running. Read the <a href="/privacy/">Privacy Policy</a>.</p>
+    <div class="cm-consent-btns">
+      <button type="button" class="cm-btn cm-btn-soft" data-consent-choice="essential">Essential only</button>
+      <button type="button" class="cm-btn cm-btn-coral" data-consent-choice="all">Accept all</button>
     </div>
   </div>
 </div>
 
-<header class="site-header">
-  <div class="wrap header-inner">
-    <a class="brand-link" href="/" aria-label="CoralMint home">
-      <img class="brand-logo" src="/img/logo.svg" alt="" width="44" height="44">
-      <span class="brand-text">
-        <span class="brand-name">CoralMint</span>
-        <span class="brand-tag">Breezy physics and word games</span>
-      </span>
-    </a>
-    <nav class="site-nav" aria-label="Main navigation">
-      <a href="/#games">All Games</a>
-      <a href="/category/toss-and-aim/">Toss &amp; Aim</a><a href="/category/balance-and-bounce/">Balance &amp; Bounce</a><a href="/category/word-play/">Word Play</a>
-      <a href="/about/">About</a>
-      <a href="/contact/">Contact</a>
-    </nav>
-  </div>
+<header class="cm-topbar">
+  <a class="cm-brand" href="/" aria-label="CoralMint home">
+    <img class="cm-brand-logo" src="/img/logo.svg" alt="" width="32" height="32">
+    <span class="cm-brand-name">CoralMint</span>
+  </a>
+  <nav class="cm-pillbar" aria-label="Main navigation">
+    <a class="cm-pill cm-pill-all" href="/#games">All games</a>
+    <a class="cm-pill" href="/category/toss-and-aim/">Toss &amp; Aim</a>
+<a class="cm-pill" href="/category/balance-and-bounce/">Balance &amp; Bounce</a>
+<a class="cm-pill" href="/category/word-play/">Word Play</a>
+
+  </nav>
+  <a class="cm-toplink" href="/about/">About</a>
 </header>
 
-<main id="main" class="wrap">
-<nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">About CoralMint</li></ol></nav>
-<header class="page-head">
-  <h1>About CoralMint</h1>
-  <p class="page-meta">Last updated: 24 December 2026</p>
+<main id="main" class="cm-main">
+<nav class="cm-crumbs" aria-label="Breadcrumb"><a class="cm-crumb" href="/">Home</a><span class="cm-crumb-dot" aria-hidden="true">·</span>
+<span class="cm-crumb cm-crumb-now" aria-current="page">About CoralMint</span>
+</nav>
+
+<header class="cm-pagehead">
+  <h1 class="cm-pagehead-title">About CoralMint</h1>
+  <p class="cm-pagehead-note">Last updated 24 December 2026</p>
 </header>
-<article class="article prose">
+<article class="cm-article cm-story">
 <p>CoralMint is an independent, ad-supported publisher of free browser games. Our site at play-html5-games.github.io is dedicated to casual HTML5 physics and word games Every game on CoralMint is an original HTML5 title created in-house or included under an open-source licence that allows redistribution, and every game page includes a written guide we produce ourselves.</p>
 
 <h2>What we publish</h2>
@@ -89,34 +89,37 @@ gtag('consent', 'default', {
 </article>
 
 </main>
-<footer class="site-footer">
-  <div class="wrap footer-grid">
-    <div class="footer-about">
-      <p class="footer-brand">CoralMint</p>
-      <p>CoralMint makes light-hearted HTML5 games that blend simple physics with word play — slingshot tosses, bouncy stackers, anagram puzzles and typing races — all free in your browser.</p>
+<footer class="cm-footer">
+  <div class="cm-footer-in">
+    <div class="cm-footer-brandcol">
+      <p class="cm-footer-brand">CoralMint</p>
+      <p class="cm-footer-blurb">CoralMint makes light-hearted HTML5 games that blend simple physics with word play — slingshot tosses, bouncy stackers, anagram puzzles and typing races — all free in your browser.</p>
     </div>
-    <nav aria-label="Footer explore">
-      <p class="footer-title">Explore</p>
+    <nav class="cm-footer-col" aria-label="Games">
+      <p class="cm-footer-title">Play</p>
       <ul>
         <li><a href="/">Home</a></li>
-        <li><a href="/#games">All Games</a></li>
-        <li><a href="/category/toss-and-aim/">Toss &amp; Aim</a></li><li><a href="/category/balance-and-bounce/">Balance &amp; Bounce</a></li><li><a href="/category/word-play/">Word Play</a></li>
+        <li><a href="/#games">All games</a></li>
+        <li><a href="/category/toss-and-aim/">Toss &amp; Aim</a></li>
+<li><a href="/category/balance-and-bounce/">Balance &amp; Bounce</a></li>
+<li><a href="/category/word-play/">Word Play</a></li>
+
       </ul>
     </nav>
-    <nav aria-label="Footer legal">
-      <p class="footer-title">Legal &amp; info</p>
+    <nav class="cm-footer-col" aria-label="Info">
+      <p class="cm-footer-title">Say hello</p>
       <ul>
         <li><a href="/about/">About</a></li>
         <li><a href="/contact/">Contact</a></li>
         <li><a href="/privacy/">Privacy Policy</a></li>
         <li><a href="/terms/">Terms of Use</a></li>
         <li><a href="/dmca/">DMCA &amp; Copyright</a></li>
-        <li><button type="button" class="link-btn" data-consent-open>Cookie settings</button></li>
+        <li><button type="button" class="cm-footer-btn" data-consent-open>Cookie settings</button></li>
       </ul>
     </nav>
   </div>
-  <div class="wrap footer-bottom">
-    <p>© 2026 CoralMint. All original games and written guides on this site are our own work. <a href="/ads.txt">ads.txt</a></p>
+  <div class="cm-footer-base">
+    <p>© 2026 CoralMint · Original easy-play HTML5 games · <a href="/ads.txt">ads.txt</a></p>
   </div>
 </footer>
 
