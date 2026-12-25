@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Word Sort — playable game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFF9F6;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#25423C;-webkit-user-select:none;user-select:none;touch-action:none}
+#ws-app{position:fixed;inset:0;overflow:hidden;background:#FFF9F6}
+#ws-hud{position:absolute;top:0;left:0;right:0;height:40px;z-index:20;display:flex;align-items:center;gap:6px;padding:6px 8px;pointer-events:none}
+.ws-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid rgba(46,196,166,.35);color:#1E4F45;font-size:.72rem;font-weight:800;line-height:1;white-space:nowrap;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+.ws-chip b{font-size:.8rem;color:#FF6F61}
+.ws-name{max-width:30vw;overflow:hidden;text-overflow:ellipsis}
+.ws-gap{flex:1}
+#ws-hud button{pointer-events:auto;border:1px solid rgba(46,196,166,.4);border-radius:999px;padding:6px 9px;font:inherit;font-size:.68rem;font-weight:800;background:rgba(255,255,255,.92);color:#1E4F45;cursor:pointer;line-height:1;min-height:28px;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+#ws-hud button:active{transform:scale(.95)}
+#muteBtn{padding:4px 7px;font-size:.86rem}
+#ws-stage{position:absolute;top:40px;left:0;right:0;bottom:52px;overflow:hidden}
+#ws-stage canvas{position:absolute;display:block;cursor:pointer}
+#ws-pad{position:absolute;bottom:0;left:0;right:0;height:52px;z-index:20;display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 6px}
+#ws-pad button{border:0;border-radius:14px;padding:9px 0;width:96px;font:inherit;font-size:.72rem;font-weight:900;letter-spacing:.03em;color:#3A2A08;cursor:pointer;min-height:40px;box-shadow:0 3px 10px rgba(30,79,69,.15)}
+#ws-pad button:active{transform:scale(.94)}
+#cat0{background:#FFC94D}
+#cat1{background:#7DE2D1}
+#cat2{background:#FF9C8F;color:#FFFFFF}
+#overlay,#pauseOverlay{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:56px 18px 24px;background:linear-gradient(180deg,rgba(255,249,246,.97),rgba(234,250,243,.96))}
+#overlay.hide{display:none}
+#overlay h1{margin:0;font-size:clamp(1.45rem,5vw,2.1rem);line-height:1.05;color:#1E4F45}
+#overlay p{margin:0;max-width:450px;font-size:.88rem;line-height:1.45;color:#5C6F69}
+.ws-btn{border:0;border-radius:999px;padding:13px 30px;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;background:#FF6F61;color:#FFFFFF;box-shadow:0 8px 20px rgba(255,111,97,.35)}
+.ws-btn:active{transform:scale(.96)}
+#pauseOverlay{display:none;background:rgba(37,66,60,.5);color:#fff}
+#pauseOverlay.show{display:flex}
+#pauseOverlay strong{font-size:1.4rem}
+body.cover #ws-hud,body.cover #ws-pad{display:none}
+body.cover #ws-stage{top:0;bottom:0}
+@media (max-width:470px){.ws-name{display:none}.ws-chip{padding:4px 7px;font-size:.64rem}.ws-chip b{font-size:.72rem}#ws-hud{gap:4px;padding:6px 6px}#ws-hud button{padding:5px 7px;font-size:.6rem}#ws-pad{gap:4px}#ws-pad button{width:84px;font-size:.62rem}}
+</style>
+</head>
+<body>
+<div id="ws-app">
+  <div id="ws-hud">
+    <span class="ws-chip ws-name">Word Sort</span>
+    <span class="ws-chip">Score <b id="score">0</b></span>
+    <span class="ws-chip">Best <b id="best">0</b></span>
+    <span class="ws-chip">Streak <b id="streakHud">0</b></span>
+    <span class="ws-gap"></span>
+    <button type="button" id="muteBtn" aria-label="Toggle sound" aria-pressed="false">🔊</button>
+    <button type="button" id="pauseBtn">Pause</button>
+    <button type="button" id="restartBtn">Restart</button>
+  </div>
+  <div id="ws-stage"><canvas id="cv" aria-label="Word Sort speed game"></canvas></div>
+  <div id="ws-pad">
+    <button type="button" id="cat0" aria-label="Sort as fruit">FRUIT</button>
+    <button type="button" id="cat1" aria-label="Sort as animal">ANIMAL</button>
+    <button type="button" id="cat2" aria-label="Sort as colour">COLOUR</button>
+  </div>
+  <div id="overlay">
+    <h1>Word Sort</h1>
+    <p>A word flashes on the card. Send it to Fruit, Animal or Colour before the 45-second clock runs out. Correct calls build a streak and score more.</p>
+    <button type="button" id="startBtn" class="ws-btn">Start</button>
+  </div>
+  <div id="pauseOverlay"><strong>Paused</strong><button type="button" id="resumeBtn" class="ws-btn">Resume</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=640,H=400;
+var $=function(id){return document.getElementById(id)};
+var cv=$('cv'), ctx=cv.getContext('2d');
+var stageEl=$('ws-stage'), scoreEl=$('score'), bestEl=$('best'), streakEl=$('streakHud');
+var overlayEl=$('overlay'), pauseOverlayEl=$('pauseOverlay'), pauseBtn=$('pauseBtn'), muteBtn=$('muteBtn');
+var cover = location.search.indexOf('cover=1')>=0;
+if(cover){ document.body.classList.add('cover'); }
+
+/* ---------- sound: CoralMint bubbly pop / boing ---------- */
+var muted=false; try{ muted = localStorage.getItem('sfx_muted')==='1'; }catch(e){}
+muteBtn.textContent = muted ? '🔇' : '🔊';
+muteBtn.setAttribute('aria-pressed', muted?'true':'false');
+var AC=window.AudioContext||window.webkitAudioContext, actx=null;
+function ensureAudio(){
+  if(muted) return null;
+  try{
+    if(!actx && AC){ actx=new AC(); }
+    if(actx){ if(actx.state==='suspended'){ var pr=actx.resume(); if(pr&&pr.catch) pr.catch(function(){}); } return actx; }
+  }catch(e){}
+  return null;
+}
+function tone(freq,dur,type,vol,delay,slide){
+  var a=ensureAudio(); if(!a) return;
+  try{
+    var t=a.currentTime+(delay||0);
+    var o=a.createOscillator(), g=a.createGain();
+    o.type=type||'sine';
+    o.frequency.setValueAtTime(freq,t);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,slide), t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol||0.12), t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t+dur+0.04);
+  }catch(e){}
+}
+var sfx={
+  tap:function(){ tone(660,0.05,'sine',0.06,0,880); },
+  good:function(n){ tone(523+n*40,0.09,'sine',0.11,0); tone(784+n*40,0.1,'sine',0.09,0.05); },
+  bad:function(){ tone(220,0.14,'sine',0.11,0,160); },
+  end:function(){ [523,659,784].forEach(function(f,i){ tone(f,0.22,'sine',0.12,i*0.1); }); }
+};
+muteBtn.addEventListener('click',function(){
+  muted=!muted;
+  try{ localStorage.setItem('sfx_muted', muted?'1':'0'); }catch(e){}
+  muteBtn.textContent = muted?'🔇':'🔊';
+  muteBtn.setAttribute('aria-pressed', muted?'true':'false');
+  if(!muted) sfx.tap();
+});
+['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev, function(){ ensureAudio(); }, {passive:true}); });
+
+function fit(){
+  var r=stageEl.getBoundingClientRect();
+  var sc=Math.min(r.width/W, r.height/H);
+  var w=Math.max(1,Math.floor(W*sc)), h=Math.max(1,Math.floor(H*sc));
+  cv.style.width=w+'px'; cv.style.height=h+'px';
+  cv.style.left=Math.floor((r.width-w)/2)+'px'; cv.style.top=Math.floor((r.height-h)/2)+'px';
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',fit);
+
+/* ---------- word pool ---------- */
+var CATS=['FRUIT','ANIMAL','COLOUR'];
+var CATCOLOR=['#FFC94D','#2EC4A6','#FF6F61'];
+var WORDS=[
+  ['APPLE',0],['BANANA',0],['MANGO',0],['GRAPE',0],['CHERRY',0],['LEMON',0],['MELON',0],['PEAR',0],['PLUM',0],['PAPAYA',0],['FIG',0],['APRICOT',0],
+  ['TIGER',1],['RABBIT',1],['PANDA',1],['DOLPHIN',1],['EAGLE',1],['OTTER',1],['CAMEL',1],['ZEBRA',1],['WHALE',1],['FALCON',1],['KOALA',1],['FOX',1],
+  ['RED',2],['BLUE',2],['GREEN',2],['YELLOW',2],['PURPLE',2],['PINK',2],['VIOLET',2],['INDIGO',2],['AMBER',2],['SCARLET',2],['CRIMSON',2],['TEAL',2]
+];
+var ROUND_TIME=45;
+var state='idle', paused=false, score=0, timeLeft=ROUND_TIME, streak=0, correct=0, wrong=0;
+var deck=[], current=null, currentCat=0, time=0, flashT=0, flashGood=true, popT=0, particles=[], last=0, shake=0;
+var best=0; try{ best=Number(localStorage.getItem('gx_word-sort_best')||0)||0; }catch(e){}
+bestEl.textContent=best;
+
+function setScore(v){ score=v; scoreEl.textContent=v; if(v>best){ best=v; try{ localStorage.setItem('gx_word-sort_best',String(v)); }catch(e){} } bestEl.textContent=best; }
+function addScore(v){ setScore(score+v); }
+function setPaused(v){ paused=!!v; pauseOverlayEl.classList.toggle('show',paused); pauseBtn.textContent=paused?'Resume':'Pause'; }
+pauseBtn.addEventListener('click', function(){ sfx.tap(); setPaused(!paused); });
+$('resumeBtn').addEventListener('click', function(){ sfx.tap(); setPaused(false); });
+$('restartBtn').addEventListener('click', function(){ sfx.tap(); startGame(); });
+$('startBtn').addEventListener('click', function(){ sfx.tap(); startGame(); });
+
+function refillDeck(){
+  deck=[];
+  for(var i=0;i<WORDS.length;i++) deck.push(i);
+  for(var j=deck.length-1;j>0;j--){ var k=Math.floor(Math.random()*(j+1)); var t=deck[j]; deck[j]=deck[k]; deck[k]=t; }
+  // avoid the current word appearing again first
+  if(current!==null && deck[deck.length-1]===current && deck.length>1){ var tmp=deck[deck.length-1]; deck[deck.length-1]=deck[0]; deck[0]=tmp; }
+}
+function nextWord(){
+  if(!deck.length) refillDeck();
+  current=deck.pop();
+  currentCat=WORDS[current][1];
+}
+function startGame(){
+  score=0; setScore(0); timeLeft=ROUND_TIME; streak=0; streakEl.textContent='0';
+  correct=0; wrong=0; flashT=0; popT=0; shake=0; particles=[]; current=null; deck=[];
+  refillDeck(); nextWord();
+  overlayEl.classList.add('hide'); setPaused(false);
+  state='play';
+}
+function answer(cat){
+  if(state!=='play'||paused) return;
+  if(cat===currentCat){
+    var pts=10+Math.min(4,streak)*5;
+    streak++; correct++;
+    streakEl.textContent=streak;
+    addScore(pts);
+    flashT=0.25; flashGood=true; popT=0.25;
+    sfx.good(Math.min(6,streak));
+    for(var i=0;i<10;i++) burst(320+(Math.random()-0.5)*260, 190+(Math.random()-0.5)*90, CATCOLOR[cat]);
+    nextWord();
+  } else {
+    streak=0; wrong++; streakEl.textContent='0';
+    flashT=0.3; flashGood=false; shake=0.25;
+    sfx.bad();
+    nextWord();
+  }
+}
+function endGame(){
+  state='over';
+  overlayEl.querySelector('h1').textContent="Time's Up!";
+  overlayEl.querySelector('p').textContent='Final score '+score+' with '+correct+' correct and '+wrong+' missed. Press Play again for another 45-second sorting sprint.';
+  $('startBtn').textContent='Play again';
+  overlayEl.classList.remove('hide');
+  sfx.end();
+}
+function burst(x,y,color){
+  particles.push({x:x,y:y,vx:(Math.random()-0.5)*200,vy:-40-Math.random()*140,life:0.6,max:0.6,c:color,s:2+Math.random()*2.4});
+}
+
+/* ---------- input ---------- */
+function catGeom(i){
+  var w=160, h=56, gap=20; var x0=(W-(3*w+2*gap))/2;
+  return {x:x0+i*(w+gap), y:300, w:w, h:h};
+}
+cv.addEventListener('pointerdown', function(ev){
+  if(state!=='play'||paused||!cover) return;
+  var r=cv.getBoundingClientRect();
+  var px=((ev.clientX||0)-r.left)/r.width*W, py=((ev.clientY||0)-r.top)/r.height*H;
+  for(var i=0;i<3;i++){
+    var g=catGeom(i);
+    if(px>=g.x&&px<=g.x+g.w&&py>=g.y&&py<=g.y+g.h){ answer(i); return; }
+  }
+});
+window.addEventListener('keydown', function(e){
+  var k=e.key;
+  if(state!=='play') return;
+  if(k==='1'){ answer(0); e.preventDefault(); }
+  else if(k==='2'){ answer(1); e.preventDefault(); }
+  else if(k==='3'){ answer(2); e.preventDefault(); }
+});
+for(var ci=0;ci<3;ci++){
+  (function(idx){
+    $('cat'+idx).addEventListener('click', function(){ sfx.tap(); answer(idx); });
+  })(ci);
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  time+=dt;
+  flashT=Math.max(0, flashT-dt); popT=Math.max(0, popT-dt); shake=Math.max(0, shake-dt);
+  if(state==='play'){
+    timeLeft-=dt;
+    if(timeLeft<=0){ timeLeft=0; endGame(); }
+  }
+  for(var i=particles.length-1;i>=0;i--){
+    var p=particles[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=240*dt; p.life-=dt;
+    if(p.life<=0) particles.splice(i,1);
+  }
+}
+
+/* ---------- render ---------- */
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+function draw(){
+  ctx.save();
+  if(shake>0) ctx.translate((Math.random()-0.5)*shake*16,(Math.random()-0.5)*shake*16);
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#FFF6E4'); g.addColorStop(0.55,'#E9FBF4'); g.addColorStop(1,'#FFEFE8');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // decorative circles
+  ctx.fillStyle='rgba(255,201,77,.20)'; ctx.beginPath(); ctx.arc(52,44,60,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(46,196,166,.16)'; ctx.beginPath(); ctx.arc(600,120,80,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(255,111,97,.14)'; ctx.beginPath(); ctx.arc(80,370,70,0,Math.PI*2); ctx.fill();
+  if(state==='idle'){ ctx.restore(); return; }
+  // timer bar
+  var frac=Math.max(0, timeLeft/ROUND_TIME);
+  roundRect(60, 26, 520, 20, 10); ctx.fillStyle='rgba(30,79,69,.12)'; ctx.fill();
+  roundRect(60, 26, Math.max(4, 520*frac), 20, 10);
+  ctx.fillStyle = frac>0.4 ? '#2EC4A6' : (frac>0.2 ? '#FFC94D' : '#FF6F61'); ctx.fill();
+  ctx.fillStyle='#1E4F45'; ctx.font='900 14px "Segoe UI",system-ui,sans-serif'; ctx.textAlign='center';
+  ctx.fillText(Math.ceil(timeLeft)+'s', 320, 72);
+  // word card
+  var sc=1 + popT*0.35;
+  ctx.save(); ctx.translate(320, 186); ctx.scale(sc, sc);
+  roundRect(-260, -68, 520, 136, 28);
+  ctx.fillStyle='rgba(30,79,69,.10)'; ctx.fill();
+  ctx.translate(-3,-4);
+  roundRect(-260, -68, 520, 136, 28);
+  ctx.fillStyle='#FFFFFF'; ctx.fill();
+  ctx.strokeStyle='#2EC4A6'; ctx.lineWidth=3; ctx.stroke();
+  if(current!==null){
+    var word=WORDS[current][0];
+    ctx.fillStyle='#1E4F45'; ctx.font='900 '+(word.length>6?50:56)+'px "Segoe UI",system-ui,sans-serif';
+    ctx.textAlign='center'; ctx.fillText(word, 0, 18);
+  }
+  ctx.restore();
+  // category buttons (drawn on the canvas only in cover mode; during play the pill pad below is the tap target)
+  if(cover){
+    for(var i=0;i<3;i++){
+      var gg=catGeom(i);
+      roundRect(gg.x, gg.y, gg.w, gg.h, 18);
+      ctx.fillStyle=CATCOLOR[i]; ctx.fill();
+      ctx.strokeStyle='rgba(30,79,69,.18)'; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle = i===2 ? '#FFFFFF' : '#3A2A08';
+      ctx.font='900 20px "Segoe UI",system-ui,sans-serif'; ctx.textAlign='center';
+      ctx.fillText(CATS[i], gg.x+gg.w/2, gg.y+gg.h/2+7);
+    }
+  } else {
+    ctx.textAlign='center'; ctx.fillStyle='rgba(30,79,69,.5)'; ctx.font='800 14px "Segoe UI",system-ui,sans-serif';
+    ctx.fillText('Tap a category below — or press 1 · 2 · 3 on your keyboard', 320, 322);
+  }
+  // feedback ring
+  if(flashT>0){
+    ctx.fillStyle = flashGood ? 'rgba(46,196,166,'+(flashT*0.5)+')' : 'rgba(255,111,97,'+(flashT*0.6)+')';
+    ctx.fillRect(0,0,W,H);
+  }
+  // status
+  ctx.textAlign='center'; ctx.fillStyle='rgba(30,79,69,.6)'; ctx.font='800 13px "Segoe UI",system-ui,sans-serif';
+  ctx.fillText('Correct '+correct+'  ·  Missed '+wrong+(streak>1?('  ·  Streak x'+streak):''), 320, 386);
+  // particles
+  for(var pi=0;pi<particles.length;pi++){
+    var pp=particles[pi]; ctx.globalAlpha=Math.max(0,pp.life/pp.max); ctx.fillStyle=pp.c;
+    ctx.beginPath(); ctx.arc(pp.x,pp.y,pp.s,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  ctx.restore();
+}
+function frame(ts){
+  if(!last) last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000); last=ts;
+  if(!paused && (state==='play' || state==='over')) update(dt);
+  if(!paused) draw();
+  requestAnimationFrame(frame);
+}
+window.__dbg=function(){
+  var cg=[];
+  for(var i=0;i<3;i++){ var g=catGeom(i); cg.push({label:CATS[i], x:g.x, y:g.y, w:g.w, h:g.h}); }
+  return {state:state, score:score, paused:paused, timeLeft:timeLeft, streak:streak, correct:correct, wrong:wrong,
+    word: current===null ? '' : WORDS[current][0], answerIdx:currentCat, cats:CATS, catGeom:cg,
+    roundTime:ROUND_TIME, poolSize:WORDS.length};
+};
+fit(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

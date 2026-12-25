@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Letter Hive — playable game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFF9F6;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#25423C;-webkit-user-select:none;user-select:none;touch-action:none}
+#lh-app{position:fixed;inset:0;overflow:hidden;background:#FFF9F6}
+#lh-hud{position:absolute;top:0;left:0;right:0;height:40px;z-index:20;display:flex;align-items:center;gap:6px;padding:6px 8px;pointer-events:none}
+.lh-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid rgba(46,196,166,.35);color:#1E4F45;font-size:.72rem;font-weight:800;line-height:1;white-space:nowrap;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+.lh-chip b{font-size:.8rem;color:#FF6F61}
+.lh-name{max-width:30vw;overflow:hidden;text-overflow:ellipsis}
+.lh-gap{flex:1}
+#lh-hud button{pointer-events:auto;border:1px solid rgba(46,196,166,.4);border-radius:999px;padding:6px 9px;font:inherit;font-size:.68rem;font-weight:800;background:rgba(255,255,255,.92);color:#1E4F45;cursor:pointer;line-height:1;min-height:28px;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+#lh-hud button:active{transform:scale(.95)}
+#muteBtn{padding:4px 7px;font-size:.86rem}
+#lh-stage{position:absolute;top:40px;left:0;right:0;bottom:52px;overflow:hidden}
+#lh-stage canvas{position:absolute;display:block;cursor:pointer}
+#lh-pad{position:absolute;bottom:0;left:0;right:0;height:52px;z-index:20;display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 6px}
+#lh-pad button{border:1px solid rgba(46,196,166,.45);border-radius:14px;padding:8px 0;width:76px;font:inherit;font-size:.76rem;font-weight:800;background:#FFFFFF;color:#1E4F45;cursor:pointer;min-height:40px;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+#lh-pad button:active{transform:scale(.94);background:#EAF7F3}
+#enterBtn{width:92px;background:#FF6F61;color:#FFFFFF;border-color:#FF6F61;box-shadow:0 4px 12px rgba(255,111,97,.35)}
+#overlay,#pauseOverlay{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:56px 18px 24px;background:linear-gradient(180deg,rgba(255,249,246,.97),rgba(234,250,243,.96))}
+#overlay.hide{display:none}
+#overlay h1{margin:0;font-size:clamp(1.45rem,5vw,2.1rem);line-height:1.05;color:#1E4F45}
+#overlay p{margin:0;max-width:450px;font-size:.88rem;line-height:1.45;color:#5C6F69}
+.lh-btn{border:0;border-radius:999px;padding:13px 30px;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;background:#FF6F61;color:#FFFFFF;box-shadow:0 8px 20px rgba(255,111,97,.35)}
+.lh-btn:active{transform:scale(.96)}
+#pauseOverlay{display:none;background:rgba(37,66,60,.5);color:#fff}
+#pauseOverlay.show{display:flex}
+#pauseOverlay strong{font-size:1.4rem}
+body.cover #lh-hud,body.cover #lh-pad{display:none}
+body.cover #lh-stage{top:0;bottom:0}
+@media (max-width:470px){.lh-name{display:none}.lh-chip{padding:4px 7px;font-size:.64rem}.lh-chip b{font-size:.72rem}#lh-hud{gap:4px;padding:6px 6px}#lh-hud button{padding:5px 7px;font-size:.6rem}#lh-pad{gap:4px}#lh-pad button{width:66px;font-size:.68rem}#enterBtn{width:80px}}
+</style>
+</head>
+<body>
+<div id="lh-app">
+  <div id="lh-hud">
+    <span class="lh-chip lh-name">Letter Hive</span>
+    <span class="lh-chip">Score <b id="score">0</b></span>
+    <span class="lh-chip">Best <b id="best">0</b></span>
+    <span class="lh-chip">Hive <b id="lvlHud">1</b></span>
+    <span class="lh-gap"></span>
+    <button type="button" id="muteBtn" aria-label="Toggle sound" aria-pressed="false">🔊</button>
+    <button type="button" id="pauseBtn">Pause</button>
+    <button type="button" id="restartBtn">Restart</button>
+  </div>
+  <div id="lh-stage"><canvas id="cv" aria-label="Letter Hive word puzzle"></canvas></div>
+  <div id="lh-pad">
+    <button type="button" id="delBtn" aria-label="Delete last letter">DELETE</button>
+    <button type="button" id="shuffleBtn" aria-label="Shuffle letters">SHUFFLE</button>
+    <button type="button" id="enterBtn" aria-label="Submit word">ENTER</button>
+  </div>
+  <div id="overlay">
+    <h1>Letter Hive</h1>
+    <p>Tap the honeycomb letters to build words of four or more. Every word must use the coral centre letter, and each letter can be reused. Find every word in the hive.</p>
+    <button type="button" id="startBtn" class="lh-btn">Start</button>
+  </div>
+  <div id="pauseOverlay"><strong>Paused</strong><button type="button" id="resumeBtn" class="lh-btn">Resume</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=640,H=400;
+var $=function(id){return document.getElementById(id)};
+var cv=$('cv'), ctx=cv.getContext('2d');
+var stageEl=$('lh-stage'), scoreEl=$('score'), bestEl=$('best'), lvlEl=$('lvlHud');
+var overlayEl=$('overlay'), pauseOverlayEl=$('pauseOverlay'), pauseBtn=$('pauseBtn'), muteBtn=$('muteBtn');
+var cover = location.search.indexOf('cover=1')>=0;
+if(cover){ document.body.classList.add('cover'); }
+
+/* ---------- sound: CoralMint bubbly pop / boing ---------- */
+var muted=false; try{ muted = localStorage.getItem('sfx_muted')==='1'; }catch(e){}
+muteBtn.textContent = muted ? '🔇' : '🔊';
+muteBtn.setAttribute('aria-pressed', muted?'true':'false');
+var AC=window.AudioContext||window.webkitAudioContext, actx=null;
+function ensureAudio(){
+  if(muted) return null;
+  try{
+    if(!actx && AC){ actx=new AC(); }
+    if(actx){ if(actx.state==='suspended'){ var pr=actx.resume(); if(pr&&pr.catch) pr.catch(function(){}); } return actx; }
+  }catch(e){}
+  return null;
+}
+function tone(freq,dur,type,vol,delay,slide){
+  var a=ensureAudio(); if(!a) return;
+  try{
+    var t=a.currentTime+(delay||0);
+    var o=a.createOscillator(), g=a.createGain();
+    o.type=type||'sine';
+    o.frequency.setValueAtTime(freq,t);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,slide), t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol||0.12), t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t+dur+0.04);
+  }catch(e){}
+}
+var sfx={
+  tap:function(){ tone(660,0.05,'sine',0.06,0,880); },
+  pop:function(){ tone(520,0.06,'sine',0.09,0,760); },
+  good:function(){ tone(523,0.1,'sine',0.11,0); tone(784,0.11,'sine',0.09,0.06); tone(1047,0.12,'sine',0.08,0.12); },
+  bad:function(){ tone(220,0.12,'sine',0.1,0,170); },
+  win:function(){ [523,659,784,1047].forEach(function(f,i){ tone(f,0.2,'sine',0.12,i*0.08); }); }
+};
+muteBtn.addEventListener('click',function(){
+  muted=!muted;
+  try{ localStorage.setItem('sfx_muted', muted?'1':'0'); }catch(e){}
+  muteBtn.textContent = muted?'🔇':'🔊';
+  muteBtn.setAttribute('aria-pressed', muted?'true':'false');
+  if(!muted) sfx.tap();
+});
+['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev, function(){ ensureAudio(); }, {passive:true}); });
+
+function fit(){
+  var r=stageEl.getBoundingClientRect();
+  var sc=Math.min(r.width/W, r.height/H);
+  var w=Math.max(1,Math.floor(W*sc)), h=Math.max(1,Math.floor(H*sc));
+  cv.style.width=w+'px'; cv.style.height=h+'px';
+  cv.style.left=Math.floor((r.width-w)/2)+'px'; cv.style.top=Math.floor((r.height-h)/2)+'px';
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',fit);
+
+/* ---------- hives ---------- */
+var HIVES=[
+  {center:'R', letters:['R','S','T','A','E','N','D'],
+   words:['star','rate','tear','near','rent','dare','dear','read','earn','tare','tarn','rated','stare','trade','tread','snare','rents','tears','stern','trend','dread','dears','dares','reads','earns','snared','stared','treads','trades','ranted','stander','trends']},
+  {center:'A', letters:['A','B','C','E','K','L','N'],
+   words:['back','bake','bale','balk','bean','cake','cane','lane','lake','lack','lean','able','bane','lank','clan','bleak','cable','clean','clank','black','blank','blacken']},
+  {center:'A', letters:['A','P','L','N','E','T','S'],
+   words:['late','pale','sale','tale','leap','peal','peat','seal','lane','pant','tape','pate','ants','sate','slat','slap','snap','span','pats','last','past','salt','taps','spat','plant','plane','plate','pleat','panel','leapt','spate','slate','stale','plans','plants','planes','plates','pastel','planet','planets']},
+  {center:'G', letters:['G','R','A','N','D','E','S'],
+   words:['drag','gear','rage','snag','sage','rang','grad','grade','grand','range','raged','gears','gases','drags','sages','garden','gander','danger','grades','ranges','gardens','dangers']}
+];
+var HEX={cx:232, cy:232, r:36, ring:78};
+var state='idle', level=0, score=0, paused=false, time=0;
+var letters=[], center='', words=[], found=[], typed=[], order=[], message='', msgT=0, msgBad=false;
+var bannerT=0, bannerMsg='', bannerSub='', particles=[], last=0, shake=0, flashT=0;
+var best=0; try{ best=Number(localStorage.getItem('gx_letter-hive_best')||0)||0; }catch(e){}
+bestEl.textContent=best;
+
+function setScore(v){ score=v; scoreEl.textContent=v; if(v>best){ best=v; try{ localStorage.setItem('gx_letter-hive_best',String(v)); }catch(e){} } bestEl.textContent=best; }
+function addScore(v){ setScore(score+v); }
+function setPaused(v){ paused=!!v; pauseOverlayEl.classList.toggle('show',paused); pauseBtn.textContent=paused?'Resume':'Pause'; }
+pauseBtn.addEventListener('click', function(){ sfx.tap(); setPaused(!paused); });
+$('resumeBtn').addEventListener('click', function(){ sfx.tap(); setPaused(false); });
+$('restartBtn').addEventListener('click', function(){ sfx.tap(); startGame(); });
+$('startBtn').addEventListener('click', function(){ sfx.tap(); startGame(); });
+
+function shuffleOrder(){
+  order=[1,2,3,4,5,6];
+  for(var i=order.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=order[i]; order[i]=order[j]; order[j]=t; }
+}
+function tilePos(slot){
+  if(slot===0) return {x:HEX.cx, y:HEX.cy};
+  var ang=(-90 + (slot-1)*60) * Math.PI/180;
+  return {x:HEX.cx + Math.cos(ang)*HEX.ring, y:HEX.cy + Math.sin(ang)*HEX.ring};
+}
+function loadHive(i){
+  var h=HIVES[i];
+  letters=[h.center].concat(h.letters.filter(function(c){ return c!==h.center; }));
+  center=h.center; words=h.words.slice(); found=[]; typed=[]; message=''; msgT=0;
+  shuffleOrder();
+  level=i; state='play'; bannerT=0; shake=0;
+  lvlEl.textContent=(i+1);
+}
+function startGame(){
+  level=0; setScore(0);
+  overlayEl.classList.add('hide'); setPaused(false);
+  loadHive(0);
+}
+function typeTile(slot){
+  if(state!=='play'||paused) return;
+  typed.push(slot===0?0:order[slot-1]);
+  sfx.pop();
+}
+function typeChar(ch){
+  if(state!=='play'||paused) return;
+  ch=ch.toUpperCase();
+  for(var i=0;i<letters.length;i++){
+    if(letters[i]===ch){ typed.push(i); sfx.pop(); return; }
+  }
+}
+function delChar(){ if(state==='play'){ typed.pop(); sfx.tap(); } }
+function currentWord(){ var s=''; for(var i=0;i<typed.length;i++) s+=letters[typed[i]]; return s; }
+function submit(){
+  if(state!=='play'||paused) return;
+  var w=currentWord().toLowerCase();
+  if(!w.length) return;
+  if(w.length<4){ message='Words need at least 4 letters'; msgBad=true; msgT=1.4; shake=0.2; sfx.bad(); typed=[]; return; }
+  if(w.indexOf(center.toLowerCase())<0){ message='Every word must use the centre letter '+center; msgBad=true; msgT=1.6; shake=0.25; sfx.bad(); typed=[]; return; }
+  if(found.indexOf(w)>=0){ message='Already found: '+w.toUpperCase(); msgBad=true; msgT=1.4; sfx.bad(); typed=[]; return; }
+  if(words.indexOf(w)<0){ message='Not in this hive: '+w.toUpperCase(); msgBad=true; msgT=1.4; shake=0.25; sfx.bad(); typed=[]; return; }
+  // valid
+  var pts = w.length===4 ? 10 : (w.length===5 ? 20 : (w.length===6 ? 30 : 50));
+  var distinct={}; for(var i=0;i<w.length;i++) distinct[w[i]]=1;
+  var pangram = w.length===7 && Object.keys(distinct).length===7;
+  if(pangram) pts+=70;
+  found.push(w);
+  addScore(pts);
+  message=(pangram?'PANGRAM! ':'')+w.toUpperCase()+' +'+pts;
+  msgBad=false; msgT=1.6; flashT=0.4;
+  sfx.good();
+  for(var k=0;k<14;k++) burst(HEX.cx+(Math.random()-0.5)*180, HEX.cy+(Math.random()-0.5)*140, k%2?'#FFC94D':'#FF6F61');
+  typed=[];
+  if(found.length>=words.length) hiveClear();
+}
+function hiveClear(){
+  state='clear'; bannerT=1.45;
+  bannerMsg='HIVE COMPLETE!'; bannerSub='+400';
+  addScore(400); sfx.win();
+}
+function winGame(){
+  state='won';
+  overlayEl.querySelector('h1').textContent='Hive Master!';
+  overlayEl.querySelector('p').textContent='Final score '+score+'. Every word in all four hives found — press Play again to spell them all from the top.';
+  $('startBtn').textContent='Play again';
+  overlayEl.classList.remove('hide');
+  sfx.win();
+}
+function burst(x,y,color){
+  particles.push({x:x,y:y,vx:(Math.random()-0.5)*200,vy:-40-Math.random()*120,life:0.6,max:0.6,c:color,s:2+Math.random()*2.4});
+}
+
+/* ---------- input ---------- */
+cv.addEventListener('pointerdown', function(ev){
+  if(state!=='play'||paused) return;
+  var r=cv.getBoundingClientRect();
+  var px=((ev.clientX||0)-r.left)/r.width*W, py=((ev.clientY||0)-r.top)/r.height*H;
+  for(var slot=0;slot<7;slot++){
+    var p=tilePos(slot);
+    var dx=px-p.x, dy=py-p.y;
+    if(dx*dx+dy*dy <= HEX.r*HEX.r){ typeTile(slot); return; }
+  }
+});
+window.addEventListener('keydown', function(e){
+  var k=e.key;
+  if(state!=='play') return;
+  if(k==='Enter'){ e.preventDefault(); submit(); return; }
+  if(k==='Backspace'||k==='Delete'){ e.preventDefault(); delChar(); return; }
+  if(k==='Escape'){ typed=[]; return; }
+  if(k.length===1 && /[a-zA-Z]/.test(k)){ typeChar(k); }
+});
+$('delBtn').addEventListener('click', function(){ delChar(); });
+$('enterBtn').addEventListener('click', function(){ sfx.tap(); submit(); });
+$('shuffleBtn').addEventListener('click', function(){ if(state==='play'){ shuffleOrder(); sfx.tap(); } });
+
+/* ---------- update ---------- */
+function update(dt){
+  time+=dt;
+  shake=Math.max(0, shake-dt); flashT=Math.max(0, flashT-dt);
+  if(msgT>0) msgT-=dt;
+  if(state==='clear'){
+    bannerT-=dt;
+    if(bannerT<=0){
+      if(level+1>=HIVES.length){ winGame(); }
+      else loadHive(level+1);
+    }
+  }
+  for(var i=particles.length-1;i>=0;i--){
+    var p=particles[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=220*dt; p.life-=dt;
+    if(p.life<=0) particles.splice(i,1);
+  }
+}
+
+/* ---------- render ---------- */
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+function hexPath(x,y,r){
+  ctx.beginPath();
+  for(var i=0;i<6;i++){
+    var a=(i*60-30)*Math.PI/180;
+    var hx=x+Math.cos(a)*r, hy=y+Math.sin(a)*r;
+    if(i===0) ctx.moveTo(hx,hy); else ctx.lineTo(hx,hy);
+  }
+  ctx.closePath();
+}
+function draw(){
+  ctx.save();
+  if(shake>0) ctx.translate((Math.random()-0.5)*shake*18,(Math.random()-0.5)*shake*18);
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#FFF9EC'); g.addColorStop(0.55,'#FFF3D6'); g.addColorStop(1,'#EAF9F2');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // honeycomb background pattern
+  ctx.strokeStyle='rgba(255,201,77,.22)'; ctx.lineWidth=2;
+  for(var row=-1;row<7;row++){
+    for(var col=-1;col<11;col++){
+      var hx=col*74 + (row%2?37:0), hy=row*64+20;
+      hexPath(hx,hy,34); ctx.stroke();
+    }
+  }
+  if(state==='idle'){ ctx.restore(); return; }
+  // ---- word display bar
+  var word=currentWord();
+  roundRect(350, 20, 268, 62, 20); ctx.fillStyle='rgba(255,255,255,.95)'; ctx.fill();
+  ctx.strokeStyle='#2EC4A6'; ctx.lineWidth=2.5; ctx.stroke();
+  ctx.textAlign='center';
+  if(word.length===0){
+    ctx.fillStyle='rgba(30,79,69,.4)'; ctx.font='800 15px "Segoe UI",system-ui,sans-serif';
+    ctx.fillText('Tap letters to spell a word', 484, 56);
+  } else {
+    var show=word.length>10 ? word.slice(word.length-10) : word;
+    var step=Math.min(26, 236/Math.max(1,show.length));
+    var startX=484 - (show.length-1)*step/2;
+    ctx.font='900 30px "Segoe UI",system-ui,sans-serif';
+    for(var i=0;i<show.length;i++){
+      ctx.fillStyle = show.charAt(i)===center ? '#FF6F61' : '#1E4F45';
+      ctx.fillText(show.charAt(i), startX+i*step, 60);
+    }
+  }
+  // ---- hive tiles
+  for(var slot=0;slot<7;slot++){
+    var pos=tilePos(slot);
+    var idx = slot===0 ? 0 : order[slot-1];
+    var ch=letters[idx];
+    var isCenter=slot===0;
+    ctx.save();
+    ctx.shadowColor='rgba(30,79,69,.22)'; ctx.shadowBlur=10; ctx.shadowOffsetY=4;
+    hexPath(pos.x, pos.y, HEX.r);
+    ctx.fillStyle= isCenter ? '#FF6F61' : '#FFC94D'; ctx.fill();
+    ctx.restore();
+    hexPath(pos.x, pos.y, HEX.r);
+    ctx.strokeStyle= isCenter ? '#E85548' : '#E0A526'; ctx.lineWidth=3; ctx.stroke();
+    ctx.fillStyle= isCenter ? '#FFFFFF' : '#4A3208';
+    ctx.font='900 34px "Segoe UI",system-ui,sans-serif'; ctx.textAlign='center';
+    ctx.fillText(ch, pos.x, pos.y+12);
+  }
+  // ---- right panel: found words
+  var px0=406;
+  ctx.textAlign='left';
+  ctx.fillStyle='#1E4F45'; ctx.font='900 17px "Segoe UI",system-ui,sans-serif';
+  ctx.fillText('HIVE '+(level+1)+' / '+HIVES.length, 406, 118);
+  ctx.fillStyle='#FF6F61'; ctx.font='900 25px "Segoe UI",system-ui,sans-serif';
+  ctx.fillText(found.length+' / '+words.length, 406, 152);
+  ctx.fillStyle='#5C6F69'; ctx.font='700 12px "Segoe UI",system-ui,sans-serif';
+  ctx.fillText('words found', 406, 170);
+  // found list 3 columns
+  var colW=72, listX=406, listY=192, shown=0;
+  for(var f=0;f<found.length;f++){
+    var fw=found[f].toUpperCase();
+    var col=Math.floor(f/14), rowi=f%14;
+    ctx.fillStyle='#2C6E5F'; ctx.font='700 '+Math.min(13, 13)+'px "Segoe UI",system-ui,sans-serif';
+    ctx.fillText(fw, listX+col*colW, listY+rowi*14);
+    shown++;
+  }
+  if(found.length>42){
+    ctx.fillStyle='#5C6F69'; ctx.fillText('+'+(found.length-42)+' more', listX, listY+14*14+2);
+  }
+  // ---- message
+  ctx.textAlign='center';
+  if(msgT>0 && message){
+    ctx.fillStyle = msgBad ? '#D6453A' : '#0E8A72';
+    ctx.font='900 17px "Segoe UI",system-ui,sans-serif';
+    ctx.fillText(message, 232, 372);
+  } else {
+    ctx.fillStyle='rgba(30,79,69,.45)'; ctx.font='700 12px "Segoe UI",system-ui,sans-serif';
+    ctx.fillText('4+ letters · must contain '+center, 232, 372);
+  }
+  // ---- particles
+  for(var pi=0;pi<particles.length;pi++){
+    var pp=particles[pi]; ctx.globalAlpha=Math.max(0,pp.life/pp.max); ctx.fillStyle=pp.c;
+    ctx.beginPath(); ctx.arc(pp.x,pp.y,pp.s,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  if(flashT>0){ ctx.fillStyle='rgba(255,201,77,'+(flashT*0.5)+')'; ctx.fillRect(0,0,W,H); }
+  if(state==='clear'){
+    ctx.fillStyle='rgba(30,79,69,.45)'; ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center'; ctx.fillStyle='#FFC94D'; ctx.font='900 36px "Segoe UI",system-ui,sans-serif';
+    ctx.fillText(bannerMsg, W/2, H/2-8);
+    ctx.fillStyle='#FFFFFF'; ctx.font='800 22px "Segoe UI",system-ui,sans-serif';
+    ctx.fillText(bannerSub, W/2, H/2+28);
+  }
+  ctx.restore();
+}
+function frame(ts){
+  if(!last) last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000); last=ts;
+  if(!paused && (state==='play' || state==='clear')) update(dt);
+  if(!paused) draw();
+  requestAnimationFrame(frame);
+}
+window.__dbg=function(){
+  var tiles=[];
+  for(var slot=0;slot<7;slot++){
+    var p=tilePos(slot); var idx = slot===0 ? 0 : order[slot-1];
+    tiles.push({slot:slot, ch:letters[idx], x:p.x, y:p.y, r:HEX.r, center:slot===0});
+  }
+  return {state:state, level:level, score:score, paused:paused, word:currentWord(), typed:typed.slice(),
+    found:found.slice(), total:words.length, center:center, letters:letters.slice(),
+    tiles:tiles, validWords:words.slice(), hives:HIVES.length};
+};
+fit(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

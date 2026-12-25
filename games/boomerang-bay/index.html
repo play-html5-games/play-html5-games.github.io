@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Boomerang Bay — playable game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFF9F6;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#25423C;-webkit-user-select:none;user-select:none;touch-action:none}
+#bb-app{position:fixed;inset:0;overflow:hidden;background:#FFF9F6}
+#bb-hud{position:absolute;top:0;left:0;right:0;height:40px;z-index:20;display:flex;align-items:center;gap:6px;padding:6px 8px;pointer-events:none}
+.bb-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid rgba(46,196,166,.35);color:#1E4F45;font-size:.72rem;font-weight:800;line-height:1;white-space:nowrap;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+.bb-chip b{font-size:.8rem;color:#FF6F61}
+.bb-name{max-width:30vw;overflow:hidden;text-overflow:ellipsis}
+.bb-gap{flex:1}
+#bb-hud button{pointer-events:auto;border:1px solid rgba(46,196,166,.4);border-radius:999px;padding:6px 9px;font:inherit;font-size:.68rem;font-weight:800;background:rgba(255,255,255,.92);color:#1E4F45;cursor:pointer;line-height:1;min-height:28px;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+#bb-hud button:active{transform:scale(.95)}
+#muteBtn{padding:4px 7px;font-size:.86rem}
+#bb-stage{position:absolute;top:40px;left:0;right:0;bottom:52px;overflow:hidden}
+#bb-stage canvas{position:absolute;display:block;cursor:grab}
+#bb-pad{position:absolute;bottom:0;left:0;right:0;height:52px;z-index:20;display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 6px}
+#bb-pad button{border:1px solid rgba(46,196,166,.45);border-radius:14px;padding:8px 0;width:58px;font:inherit;font-size:.86rem;font-weight:800;background:#FFFFFF;color:#1E4F45;cursor:pointer;min-height:40px;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+#bb-pad button:active{transform:scale(.94);background:#EAF7F3}
+#throwBtn{width:112px;background:#FF6F61;color:#FFFFFF;border-color:#FF6F61;font-size:.72rem;letter-spacing:.05em;box-shadow:0 4px 12px rgba(255,111,97,.35)}
+#overlay,#pauseOverlay{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:56px 18px 24px;background:linear-gradient(180deg,rgba(255,249,246,.97),rgba(234,250,243,.96))}
+#overlay.hide{display:none}
+#overlay h1{margin:0;font-size:clamp(1.45rem,5vw,2.1rem);line-height:1.05;color:#1E4F45}
+#overlay p{margin:0;max-width:450px;font-size:.88rem;line-height:1.45;color:#5C6F69}
+.bb-btn{border:0;border-radius:999px;padding:13px 30px;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;background:#FF6F61;color:#FFFFFF;box-shadow:0 8px 20px rgba(255,111,97,.35)}
+.bb-btn:active{transform:scale(.96)}
+#pauseOverlay{display:none;background:rgba(37,66,60,.5);color:#fff}
+#pauseOverlay.show{display:flex}
+#pauseOverlay strong{font-size:1.4rem}
+body.cover #bb-hud,body.cover #bb-pad{display:none}
+body.cover #bb-stage{top:0;bottom:0}
+@media (max-width:470px){.bb-name{display:none}.bb-chip{padding:4px 7px;font-size:.64rem}.bb-chip b{font-size:.72rem}#bb-hud{gap:4px;padding:6px 6px}#bb-hud button{padding:5px 7px;font-size:.6rem}#bb-pad{gap:4px}#bb-pad button{width:50px}#throwBtn{width:96px;font-size:.64rem}}
+</style>
+</head>
+<body>
+<div id="bb-app">
+  <div id="bb-hud">
+    <span class="bb-chip bb-name">Boomerang Bay</span>
+    <span class="bb-chip">Score <b id="score">0</b></span>
+    <span class="bb-chip">Best <b id="best">0</b></span>
+    <span class="bb-chip">Throws <b id="throwHud">30</b></span>
+    <span class="bb-gap"></span>
+    <button type="button" id="muteBtn" aria-label="Toggle sound" aria-pressed="false">🔊</button>
+    <button type="button" id="pauseBtn">Pause</button>
+    <button type="button" id="restartBtn">Restart</button>
+  </div>
+  <div id="bb-stage"><canvas id="cv" aria-label="Boomerang Bay throwing game"></canvas></div>
+  <div id="bb-pad">
+    <button type="button" id="aimL" aria-label="Aim higher">▲</button>
+    <button type="button" id="aimD" aria-label="Aim lower">▼</button>
+    <button type="button" id="throwBtn" aria-label="Throw the boomerang">THROW</button>
+  </div>
+  <div id="overlay">
+    <h1>Boomerang Bay</h1>
+    <p>Drag anywhere on the beach to aim and set the power, then release to throw. Your boomerang flies straight out, clacks every floating fruit it touches and swings back. Thirty throws — make each one count.</p>
+    <button type="button" id="startBtn" class="bb-btn">Start</button>
+  </div>
+  <div id="pauseOverlay"><strong>Paused</strong><button type="button" id="resumeBtn" class="bb-btn">Resume</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=640,H=400;
+var $=function(id){return document.getElementById(id)};
+var cv=$('cv'), ctx=cv.getContext('2d');
+var stageEl=$('bb-stage'), scoreEl=$('score'), bestEl=$('best'), throwEl=$('throwHud');
+var overlayEl=$('overlay'), pauseOverlayEl=$('pauseOverlay'), pauseBtn=$('pauseBtn'), muteBtn=$('muteBtn');
+var cover = location.search.indexOf('cover=1')>=0;
+if(cover){ document.body.classList.add('cover'); }
+
+/* ---------- sound: CoralMint bubbly pop / boing ---------- */
+var muted=false; try{ muted = localStorage.getItem('sfx_muted')==='1'; }catch(e){}
+muteBtn.textContent = muted ? '🔇' : '🔊';
+muteBtn.setAttribute('aria-pressed', muted?'true':'false');
+var AC=window.AudioContext||window.webkitAudioContext, actx=null;
+function ensureAudio(){
+  if(muted) return null;
+  try{
+    if(!actx && AC){ actx=new AC(); }
+    if(actx){ if(actx.state==='suspended'){ var pr=actx.resume(); if(pr&&pr.catch) pr.catch(function(){}); } return actx; }
+  }catch(e){}
+  return null;
+}
+function tone(freq,dur,type,vol,delay,slide){
+  var a=ensureAudio(); if(!a) return;
+  try{
+    var t=a.currentTime+(delay||0);
+    var o=a.createOscillator(), g=a.createGain();
+    o.type=type||'sine';
+    o.frequency.setValueAtTime(freq,t);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,slide), t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol||0.12), t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t+dur+0.04);
+  }catch(e){}
+}
+var sfx={
+  tap:function(){ tone(660,0.05,'sine',0.06,0,880); },
+  throw:function(){ tone(300,0.14,'sine',0.1,0,620); },
+  hit:function(){ tone(880,0.08,'sine',0.11,0); tone(1175,0.1,'sine',0.09,0.05); },
+  catch:function(){ tone(523,0.08,'sine',0.08,0); },
+  end:function(){ [523,659,784].forEach(function(f,i){ tone(f,0.22,'sine',0.12,i*0.1); }); }
+};
+muteBtn.addEventListener('click',function(){
+  muted=!muted;
+  try{ localStorage.setItem('sfx_muted', muted?'1':'0'); }catch(e){}
+  muteBtn.textContent = muted?'🔇':'🔊';
+  muteBtn.setAttribute('aria-pressed', muted?'true':'false');
+  if(!muted) sfx.tap();
+});
+['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev, function(){ ensureAudio(); }, {passive:true}); });
+
+function fit(){
+  var r=stageEl.getBoundingClientRect();
+  var sc=Math.min(r.width/W, r.height/H);
+  var w=Math.max(1,Math.floor(W*sc)), h=Math.max(1,Math.floor(H*sc));
+  cv.style.width=w+'px'; cv.style.height=h+'px';
+  cv.style.left=Math.floor((r.width-w)/2)+'px'; cv.style.top=Math.floor((r.height-h)/2)+'px';
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',fit);
+
+var PLAYER={x:110, y:330};
+var TOTAL_THROWS=30;
+var TARGET_NAMES=['WATERMELON','COCONUT','MANGO','STARFISH','PINEAPPLE','KIWI'];
+var TARGET_COLORS=['#FF6F61','#8B5E3C','#FFC94D','#FF9C8F','#FFD84D','#7DE2D1'];
+var state='idle', paused=false, score=0, throwsLeft=TOTAL_THROWS, time=0;
+var targets=[], boom=null, throwing=false, dragging=false, dragStart=null, dragNow=null;
+var aimAngle=-0.42, aimPower=0.55, particles=[], last=0, caughtAnim=0;
+var keys={up:false,down:false};
+var best=0; try{ best=Number(localStorage.getItem('gx_boomerang-bay_best')||0)||0; }catch(e){}
+bestEl.textContent=best;
+
+function setScore(v){ score=v; scoreEl.textContent=v; if(v>best){ best=v; try{ localStorage.setItem('gx_boomerang-bay_best',String(v)); }catch(e){} } bestEl.textContent=best; }
+function addScore(v){ setScore(score+v); }
+function setPaused(v){ paused=!!v; pauseOverlayEl.classList.toggle('show',paused); pauseBtn.textContent=paused?'Resume':'Pause'; }
+pauseBtn.addEventListener('click', function(){ sfx.tap(); setPaused(!paused); });
+$('resumeBtn').addEventListener('click', function(){ sfx.tap(); setPaused(false); });
+$('restartBtn').addEventListener('click', function(){ sfx.tap(); startGame(); });
+$('startBtn').addEventListener('click', function(){ sfx.tap(); startGame(); });
+
+function randTarget(i){
+  var tries=0;
+  while(tries++<40){
+    var x=250+Math.random()*330, y=90+Math.random()*170;
+    var ok=true;
+    for(var k=0;k<targets.length;k++){ if(k===i) continue; var dx=targets[k].x-x, dy=targets[k].y-y; if(dx*dx+dy*dy<70*70){ ok=false; break; } }
+    if(ok) return {x:x, y:y, phase:Math.random()*6, r:22, ci:Math.floor(Math.random()*TARGET_NAMES.length)};
+  }
+  return {x:300+Math.random()*260, y:100+Math.random()*140, phase:Math.random()*6, r:22, ci:0};
+}
+function startGame(){
+  score=0; setScore(0); throwsLeft=TOTAL_THROWS; throwEl.textContent=throwsLeft;
+  targets=[]; for(var i=0;i<4;i++) targets.push(randTarget(i));
+  boom=null; throwing=false; dragging=false; dragStart=null; dragNow=null;
+  aimAngle=-0.42; aimPower=0.55; caughtAnim=0; particles=[];
+  overlayEl.classList.add('hide'); setPaused(false);
+  state='play';
+}
+function doThrow(){
+  if(state!=='play'||paused||throwing||throwsLeft<=0) return;
+  var sp=220+aimPower*400;
+  boom={x:PLAYER.x, y:PLAYER.y-10, vx:Math.cos(aimAngle)*sp, vy:Math.sin(aimAngle)*sp, phase:'out', ang:0, spin:16, speed:sp};
+  throwing=true;
+  sfx.throw();
+}
+function targetPos(t){ return {x:t.x, y:t.y + Math.sin(time*1.8 + t.phase)*8}; }
+function hitTargets(){
+  for(var i=0;i<targets.length;i++){
+    var p=targetPos(targets[i]);
+    var dx=boom.x-p.x, dy=boom.y-p.y;
+    if(dx*dx+dy*dy < (targets[i].r+14)*(targets[i].r+14)){
+      addScore(20); sfx.hit();
+      for(var b=0;b<10;b++) burst(p.x, p.y, TARGET_COLORS[targets[i].ci]);
+      targets[i]=randTarget(i);
+      caughtAnim=0.25;
+    }
+  }
+}
+function endGame(){
+  state='over';
+  overlayEl.querySelector('h1').textContent='Out of Throws!';
+  overlayEl.querySelector('p').textContent='Final score '+score+' with the last of your 30 boomerangs. Press Play again to head back down the beach for another round.';
+  $('startBtn').textContent='Play again';
+  overlayEl.classList.remove('hide');
+  sfx.end();
+}
+function burst(x,y,color){
+  particles.push({x:x,y:y,vx:(Math.random()-0.5)*220,vy:(Math.random()-0.5)*220,life:0.6,max:0.6,c:color,s:2+Math.random()*2.6});
+}
+
+/* ---------- input: drag / touch ---------- */
+function pointerLogical(ev){
+  var r=cv.getBoundingClientRect();
+  return {x:((ev.clientX||0)-r.left)/r.width*W, y:((ev.clientY||0)-r.top)/r.height*H};
+}
+cv.addEventListener('pointerdown', function(ev){
+  if(state!=='play'||paused||throwing) return;
+  dragging=true; dragStart=pointerLogical(ev); dragNow={x:dragStart.x, y:dragStart.y};
+});
+cv.addEventListener('pointermove', function(ev){
+  if(!dragging) return; dragNow=pointerLogical(ev);
+});
+function releaseDrag(){
+  if(!dragging) return;
+  dragging=false;
+  if(!dragStart||!dragNow) return;
+  var dx=dragNow.x-dragStart.x, dy=dragNow.y-dragStart.y;
+  var len=Math.sqrt(dx*dx+dy*dy);
+  if(len<14) return;
+  aimAngle=Math.atan2(dy,dx);
+  aimPower=Math.max(0, Math.min(1, (len-20)/260));
+  doThrow();
+}
+cv.addEventListener('pointerup', releaseDrag);
+cv.addEventListener('pointercancel', function(){ dragging=false; });
+
+window.addEventListener('keydown', function(e){
+  if(state!=='play') return;
+  var k=e.key;
+  if(k==='ArrowUp'||k==='w'||k==='W'){ keys.up=true; e.preventDefault(); }
+  else if(k==='ArrowDown'||k==='s'||k==='S'){ keys.down=true; e.preventDefault(); }
+  else if(k==='ArrowLeft'||k==='a'||k==='A'){ aimAngle-=0.06; e.preventDefault(); }
+  else if(k==='ArrowRight'||k==='d'||k==='D'){ aimAngle+=0.06; e.preventDefault(); }
+  else if(k===' '||k==='Spacebar'){ e.preventDefault(); doThrow(); }
+});
+window.addEventListener('keyup', function(e){
+  var k=e.key;
+  if(k==='ArrowUp'||k==='w'||k==='W') keys.up=false;
+  else if(k==='ArrowDown'||k==='s'||k==='S') keys.down=false;
+});
+function holdBtn(id, on, off){
+  var b=$(id);
+  b.addEventListener('pointerdown', function(e){ e.preventDefault(); on(); });
+  ['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(function(ev){ b.addEventListener(ev, function(){ if(off) off(); }); });
+}
+holdBtn('aimL', function(){ keys.up=true; }, function(){ keys.up=false; });
+holdBtn('aimD', function(){ keys.down=true; }, function(){ keys.down=false; });
+$('throwBtn').addEventListener('click', function(){ sfx.tap(); doThrow(); });
+
+/* ---------- update ---------- */
+function update(dt){
+  time+=dt;
+  caughtAnim=Math.max(0, caughtAnim-dt);
+  aimAngle += (keys.up?-1.4:0)*dt + (keys.down?1.4:0)*dt;
+  if(aimAngle<-1.35) aimAngle=-1.35; if(aimAngle>0.1) aimAngle=0.1;
+  if(throwing && boom){
+    boom.ang += boom.spin*dt;
+    if(boom.phase==='out'){
+      boom.x += boom.vx*dt; boom.y += boom.vy*dt;
+      boom.vx *= (1 - 1.1*dt); boom.vy *= (1 - 1.1*dt);
+      var sp=Math.sqrt(boom.vx*boom.vx+boom.vy*boom.vy);
+      if(sp<46 || boom.x>W+40 || boom.x<-40 || boom.y<-40 || boom.y>H+40){
+        boom.phase='back';
+        var ddx=PLAYER.x-boom.x, ddy=(PLAYER.y-10)-boom.y, dl=Math.sqrt(ddx*ddx+ddy*ddy)||1;
+        boom.vx=ddx/dl*470; boom.vy=ddy/dl*470;
+      }
+    } else {
+      var dx=PLAYER.x-boom.x, dy=(PLAYER.y-10)-boom.y, d=Math.sqrt(dx*dx+dy*dy)||1;
+      boom.x += boom.vx*dt; boom.y += boom.vy*dt;
+      if(d<28){
+        throwing=false; boom=null; sfx.catch();
+        throwsLeft--; throwEl.textContent=Math.max(0,throwsLeft);
+        if(throwsLeft<=0){ endGame(); }
+      }
+    }
+    if(boom) hitTargets();
+  }
+  for(var i=particles.length-1;i>=0;i--){
+    var p=particles[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=200*dt; p.life-=dt;
+    if(p.life<=0) particles.splice(i,1);
+  }
+}
+
+/* ---------- render ---------- */
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+function draw(){
+  if(state==='idle'){ ctx.fillStyle='#DFF6F0'; ctx.fillRect(0,0,W,H); return; }
+  // sky
+  var sky=ctx.createLinearGradient(0,0,0,300);
+  sky.addColorStop(0,'#7BD8F0'); sky.addColorStop(0.6,'#BDEFF2'); sky.addColorStop(1,'#FFF3CF');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,300);
+  // sun
+  ctx.fillStyle='#FFE066'; ctx.beginPath(); ctx.arc(566,56,34,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(255,224,102,.35)'; ctx.beginPath(); ctx.arc(566,56,50,0,Math.PI*2); ctx.fill();
+  // clouds
+  ctx.fillStyle='rgba(255,255,255,.85)';
+  for(var c=0;c<3;c++){
+    var cx2=90+c*200 + (time*8%60), cy2=54+c*22;
+    ctx.beginPath(); ctx.arc(cx2,cy2,20,0,Math.PI*2); ctx.arc(cx2+24,cy2+4,16,0,Math.PI*2); ctx.arc(cx2-24,cy2+6,14,0,Math.PI*2); ctx.fill();
+  }
+  // ocean
+  var oc=ctx.createLinearGradient(0,240,0,320);
+  oc.addColorStop(0,'#3EC6E0'); oc.addColorStop(1,'#1E9FC0');
+  ctx.fillStyle=oc; ctx.fillRect(0,240,W,80);
+  ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=2;
+  for(var w=0;w<5;w++){
+    ctx.beginPath();
+    for(var x=0;x<=W;x+=12){ var yy=250+w*14 + Math.sin((x*0.05)+(time*1.6)+w)*3; if(x===0) ctx.moveTo(x,yy); else ctx.lineTo(x,yy); }
+    ctx.stroke();
+  }
+  // sand
+  var sd=ctx.createLinearGradient(0,310,0,400);
+  sd.addColorStop(0,'#FFE3A3'); sd.addColorStop(1,'#FFD074');
+  ctx.fillStyle=sd; ctx.fillRect(0,306,W,94);
+  ctx.fillStyle='rgba(255,255,255,.45)';
+  for(var d=0;d<26;d++){ ctx.beginPath(); ctx.arc((d*97)%620+12, 320+((d*53)%70), 1.8, 0, Math.PI*2); ctx.fill(); }
+  // palm tree left
+  ctx.fillStyle='#8B5E3C'; ctx.beginPath(); ctx.moveTo(58,330); ctx.quadraticCurveTo(46,240,78,176); ctx.lineTo(88,178); ctx.quadraticCurveTo(60,246,70,330); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#2EC4A6';
+  var fr=[[78,176,30,-26],[78,176,62,-8],[78,176,84,20],[78,176,34,22],[78,176,0,4]];
+  for(var f=0;f<fr.length;f++){ ctx.beginPath(); ctx.ellipse(fr[f][2]+60, fr[f][3]+170, 40, 13, (f-2)*0.35, 0, Math.PI*2); ctx.fill(); }
+  // targets (fruit slices)
+  for(var t=0;t<targets.length;t++){
+    var tg=targets[t], p=targetPos(tg);
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(Math.sin(time*1.4+tg.phase)*0.25);
+    ctx.shadowColor='rgba(30,79,69,.25)'; ctx.shadowBlur=8; ctx.shadowOffsetY=4;
+    ctx.fillStyle=TARGET_COLORS[tg.ci]; ctx.beginPath(); ctx.arc(0,0,tg.r,0,Math.PI*2); ctx.fill();
+    ctx.shadowBlur=0; ctx.shadowOffsetY=0;
+    ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,0,tg.r-5,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(5,-5,5,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    // little string
+    ctx.strokeStyle='rgba(30,79,69,.25)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y+tg.r); ctx.lineTo(p.x, p.y+tg.r+14); ctx.stroke();
+  }
+  // aim guide (when not throwing)
+  if(!throwing && state==='play'){
+    var len=110+aimPower*170;
+    var ex=PLAYER.x+Math.cos(aimAngle)*len, ey=(PLAYER.y-10)+Math.sin(aimAngle)*len;
+    ctx.strokeStyle='rgba(30,79,69,.55)'; ctx.lineWidth=3; ctx.setLineDash([8,7]);
+    ctx.beginPath(); ctx.moveTo(PLAYER.x+20, PLAYER.y-16); ctx.lineTo(ex,ey); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#FF6F61'; ctx.beginPath(); ctx.arc(ex,ey,7,0,Math.PI*2); ctx.fill();
+    // power pill
+    roundRect(PLAYER.x-30, PLAYER.y+26, 100, 12, 6); ctx.fillStyle='rgba(30,79,69,.18)'; ctx.fill();
+    roundRect(PLAYER.x-30, PLAYER.y+26, Math.max(4,100*aimPower), 12, 6); ctx.fillStyle='#FF6F61'; ctx.fill();
+  }
+  // drag feedback
+  if(dragging && dragStart && dragNow){
+    ctx.strokeStyle='rgba(255,111,97,.8)'; ctx.lineWidth=4; ctx.setLineDash([6,6]);
+    ctx.beginPath(); ctx.moveTo(dragStart.x, dragStart.y); ctx.lineTo(dragNow.x, dragNow.y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#FF6F61'; ctx.beginPath(); ctx.arc(dragStart.x, dragStart.y, 6, 0, Math.PI*2); ctx.arc(dragNow.x, dragNow.y, 8, 0, Math.PI*2); ctx.fill();
+  }
+  // player (beach kid)
+  ctx.fillStyle='#FF6F61'; roundRect(PLAYER.x-16, PLAYER.y-26, 32, 40, 12); ctx.fill();
+  ctx.fillStyle='#FFD2A6'; ctx.beginPath(); ctx.arc(PLAYER.x, PLAYER.y-38, 15, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#1E4F45'; ctx.beginPath(); ctx.arc(PLAYER.x-5, PLAYER.y-40, 2.4, 0, Math.PI*2); ctx.arc(PLAYER.x+5, PLAYER.y-40, 2.4, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#1E4F45'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(PLAYER.x, PLAYER.y-34, 5, 0.2, Math.PI-0.2); ctx.stroke();
+  // boomerang
+  if(boom){
+    ctx.save(); ctx.translate(boom.x, boom.y); ctx.rotate(boom.ang);
+    ctx.strokeStyle='#FF6F61'; ctx.lineWidth=9; ctx.lineCap='round'; ctx.shadowColor='rgba(30,79,69,.3)'; ctx.shadowBlur=6;
+    ctx.beginPath(); ctx.moveTo(-18,-12); ctx.quadraticCurveTo(6,16,22,-10); ctx.stroke();
+    ctx.strokeStyle='#FFD84D'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(-16,-10); ctx.quadraticCurveTo(6,14,20,-8); ctx.stroke();
+    ctx.restore(); ctx.shadowBlur=0;
+  }
+  // particles
+  for(var pi=0;pi<particles.length;pi++){
+    var pp=particles[pi]; ctx.globalAlpha=Math.max(0,pp.life/pp.max); ctx.fillStyle=pp.c;
+    ctx.beginPath(); ctx.arc(pp.x,pp.y,pp.s,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  // legend
+  ctx.textAlign='left'; ctx.fillStyle='rgba(30,79,69,.65)'; ctx.font='800 12px "Segoe UI",system-ui,sans-serif';
+  ctx.fillText('Throws left: '+Math.max(0,throwsLeft), 16, 22);
+  ctx.fillText('Drag to aim · release to throw', 16, 40);
+  if(state==='over'){ ctx.fillStyle='rgba(30,79,69,.35)'; ctx.fillRect(0,0,W,H); }
+}
+function frame(ts){
+  if(!last) last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000); last=ts;
+  if(!paused && (state==='play' || state==='over')) update(dt);
+  if(!paused) draw();
+  requestAnimationFrame(frame);
+}
+window.__dbg=function(){
+  var tp=[];
+  for(var i=0;i<targets.length;i++){ var p=targetPos(targets[i]); tp.push({x:p.x, y:p.y, r:targets[i].r}); }
+  return {state:state, score:score, paused:paused, throwsLeft:throwsLeft, throwing:throwing,
+    boom:boom?{x:boom.x,y:boom.y,vx:boom.vx,vy:boom.vy,phase:boom.phase}:null,
+    player:{x:PLAYER.x,y:PLAYER.y}, targets:tp, aimAngle:aimAngle, aimPower:aimPower, dragging:dragging};
+};
+fit(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Bottle Flip — playable game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFF9F6;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#25423C;-webkit-user-select:none;user-select:none;touch-action:none}
+#bf-app{position:fixed;inset:0;overflow:hidden;background:#FFF9F6}
+#bf-hud{position:absolute;top:0;left:0;right:0;height:40px;z-index:20;display:flex;align-items:center;gap:6px;padding:6px 8px;pointer-events:none}
+.bf-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid rgba(46,196,166,.35);color:#1E4F45;font-size:.72rem;font-weight:800;line-height:1;white-space:nowrap;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+.bf-chip b{font-size:.8rem;color:#FF6F61}
+.bf-name{max-width:30vw;overflow:hidden;text-overflow:ellipsis}
+.bf-gap{flex:1}
+#bf-hud button{pointer-events:auto;border:1px solid rgba(46,196,166,.4);border-radius:999px;padding:6px 9px;font:inherit;font-size:.68rem;font-weight:800;background:rgba(255,255,255,.92);color:#1E4F45;cursor:pointer;line-height:1;min-height:28px;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+#bf-hud button:active{transform:scale(.95)}
+#muteBtn{padding:4px 7px;font-size:.86rem}
+#bf-stage{position:absolute;top:40px;left:0;right:0;bottom:52px;overflow:hidden}
+#bf-stage canvas{position:absolute;display:block}
+#bf-pad{position:absolute;bottom:0;left:0;right:0;height:52px;z-index:20;display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 6px}
+#holdBtn{border:0;border-radius:16px;height:42px;width:220px;font:inherit;font-size:.78rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;background:#FF6F61;color:#FFFFFF;cursor:pointer;box-shadow:0 4px 14px rgba(255,111,97,.35)}
+#holdBtn:active,#holdBtn.on{background:#FFC94D;color:#3A2A08;transform:scale(.98)}
+#overlay,#pauseOverlay{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:56px 18px 24px;background:linear-gradient(180deg,rgba(255,249,246,.97),rgba(234,250,243,.96))}
+#overlay.hide{display:none}
+#overlay h1{margin:0;font-size:clamp(1.45rem,5vw,2.1rem);line-height:1.05;color:#1E4F45}
+#overlay p{margin:0;max-width:450px;font-size:.88rem;line-height:1.45;color:#5C6F69}
+.bf-btn{border:0;border-radius:999px;padding:13px 30px;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;background:#FF6F61;color:#FFFFFF;box-shadow:0 8px 20px rgba(255,111,97,.35)}
+.bf-btn:active{transform:scale(.96)}
+#pauseOverlay{display:none;background:rgba(37,66,60,.5);color:#fff}
+#pauseOverlay.show{display:flex}
+#pauseOverlay strong{font-size:1.4rem}
+body.cover #bf-hud,body.cover #bf-pad{display:none}
+body.cover #bf-stage{top:0;bottom:0}
+@media (max-width:470px){.bf-name{display:none}.bf-chip{padding:4px 7px;font-size:.64rem}.bf-chip b{font-size:.72rem}#bf-hud{gap:4px;padding:6px 6px}#bf-hud button{padding:5px 7px;font-size:.6rem}#holdBtn{width:190px}}
+</style>
+</head>
+<body>
+<div id="bf-app">
+  <div id="bf-hud">
+    <span class="bf-chip bf-name">Bottle Flip</span>
+    <span class="bf-chip">Score <b id="score">0</b></span>
+    <span class="bf-chip">Best <b id="best">0</b></span>
+    <span class="bf-chip">Streak <b id="streakHud">0</b></span>
+    <span class="bf-gap"></span>
+    <button type="button" id="muteBtn" aria-label="Toggle sound" aria-pressed="false">🔊</button>
+    <button type="button" id="pauseBtn">Pause</button>
+    <button type="button" id="restartBtn">Restart</button>
+  </div>
+  <div id="bf-stage"><canvas id="cv" aria-label="Bottle Flip timing game"></canvas></div>
+  <div id="bf-pad"><button type="button" id="holdBtn" aria-label="Hold to charge a flip, release to throw">HOLD TO FLIP</button></div>
+  <div id="overlay">
+    <h1>Bottle Flip</h1>
+    <p>Hold Space or the HOLD TO FLIP button to charge, then let go. Land the bottle upright on the table — release when the marker sits inside a glowing green zone on the power bar.</p>
+    <button type="button" id="startBtn" class="bf-btn">Start</button>
+  </div>
+  <div id="pauseOverlay"><strong>Paused</strong><button type="button" id="resumeBtn" class="bf-btn">Resume</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=640,H=400;
+var $=function(id){return document.getElementById(id)};
+var cv=$('cv'), ctx=cv.getContext('2d');
+var stageEl=$('bf-stage'), scoreEl=$('score'), bestEl=$('best'), streakEl=$('streakHud');
+var overlayEl=$('overlay'), pauseOverlayEl=$('pauseOverlay'), pauseBtn=$('pauseBtn'), muteBtn=$('muteBtn'), holdBtn=$('holdBtn');
+var cover = location.search.indexOf('cover=1')>=0;
+if(cover){ document.body.classList.add('cover'); }
+
+/* ---------- sound: CoralMint bubbly pop / boing ---------- */
+var muted=false; try{ muted = localStorage.getItem('sfx_muted')==='1'; }catch(e){}
+muteBtn.textContent = muted ? '🔇' : '🔊';
+muteBtn.setAttribute('aria-pressed', muted?'true':'false');
+var AC=window.AudioContext||window.webkitAudioContext, actx=null;
+function ensureAudio(){
+  if(muted) return null;
+  try{
+    if(!actx && AC){ actx=new AC(); }
+    if(actx){ if(actx.state==='suspended'){ var pr=actx.resume(); if(pr&&pr.catch) pr.catch(function(){}); } return actx; }
+  }catch(e){}
+  return null;
+}
+function tone(freq,dur,type,vol,delay,slide){
+  var a=ensureAudio(); if(!a) return;
+  try{
+    var t=a.currentTime+(delay||0);
+    var o=a.createOscillator(), g=a.createGain();
+    o.type=type||'sine';
+    o.frequency.setValueAtTime(freq,t);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,slide), t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol||0.12), t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t+dur+0.04);
+  }catch(e){}
+}
+var sfx={
+  tap:function(){ tone(660,0.05,'sine',0.06,0,880); },
+  charge:function(){ tone(300,0.06,'sine',0.04,0,420); },
+  launch:function(){ tone(380,0.14,'sine',0.1,0,720); },
+  land:function(){ tone(523,0.1,'sine',0.12,0); tone(784,0.12,'sine',0.1,0.06); tone(1047,0.14,'sine',0.09,0.12); },
+  perfect:function(){ [660,880,1175].forEach(function(f,i){ tone(f,0.12,'sine',0.1,i*0.06); }); },
+  fail:function(){ tone(240,0.18,'sine',0.12,0,150); tone(170,0.25,'sine',0.1,0.12,110); }
+};
+muteBtn.addEventListener('click',function(){
+  muted=!muted;
+  try{ localStorage.setItem('sfx_muted', muted?'1':'0'); }catch(e){}
+  muteBtn.textContent = muted?'🔇':'🔊';
+  muteBtn.setAttribute('aria-pressed', muted?'true':'false');
+  if(!muted) sfx.tap();
+});
+['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev, function(){ ensureAudio(); }, {passive:true}); });
+
+function fit(){
+  var r=stageEl.getBoundingClientRect();
+  var sc=Math.min(r.width/W, r.height/H);
+  var w=Math.max(1,Math.floor(W*sc)), h=Math.max(1,Math.floor(H*sc));
+  cv.style.width=w+'px'; cv.style.height=h+'px';
+  cv.style.left=Math.floor((r.width-w)/2)+'px'; cv.style.top=Math.floor((r.height-h)/2)+'px';
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',fit);
+
+var TABLE_Y=322;
+var ZONES=[[0.039,0.095,0.067],[0.403,0.442,0.423],[0.679,0.711,0.695],[0.911,0.939,0.925]];
+var CHARGE_RATE=0.4;
+var state='idle', paused=false, score=0, streak=0, flips=0, best=0;
+var phase='idle', charging=false, charge=0, bottleH=0, ang=0, vy=0, spin=0, tipDir=1, tipT=0;
+var message='', msgT=0, msgColor='#0E8A72', particles=[], time=0, last=0;
+try{ best=Number(localStorage.getItem('gx_bottle-flip_best')||0)||0; }catch(e){}
+bestEl.textContent=best;
+
+function setScore(v){ score=v; scoreEl.textContent=v; if(v>best){ best=v; try{ localStorage.setItem('gx_bottle-flip_best',String(v)); }catch(e){} } bestEl.textContent=best; }
+function addScore(v){ setScore(score+v); }
+function setPaused(v){ paused=!!v; pauseOverlayEl.classList.toggle('show',paused); pauseBtn.textContent=paused?'Resume':'Pause'; }
+pauseBtn.addEventListener('click', function(){ sfx.tap(); setPaused(!paused); });
+$('resumeBtn').addEventListener('click', function(){ sfx.tap(); setPaused(false); });
+$('restartBtn').addEventListener('click', function(){ sfx.tap(); startGame(); });
+$('startBtn').addEventListener('click', function(){ sfx.tap(); startGame(); });
+
+function startGame(){
+  score=0; setScore(0); streak=0; streakEl.textContent='0'; flips=0;
+  phase='idle'; charging=false; charge=0; bottleH=0; ang=0; vy=0; spin=0; tipT=0;
+  message=''; msgT=0; particles=[];
+  overlayEl.classList.add('hide'); setPaused(false);
+  state='play';
+}
+function beginCharge(){
+  if(state!=='play'||paused||phase!=='idle') return;
+  charging=true; charge=0;
+  holdBtn.classList.add('on');
+  sfx.charge();
+}
+function releaseCharge(){
+  if(!charging) return;
+  charging=false;
+  holdBtn.classList.remove('on');
+  if(state!=='play'||phase!=='idle') return;
+  launch(charge);
+}
+function launch(p){
+  phase='air';
+  vy=(240+320*p); spin=10+12*p; bottleH=0; ang=0;
+  sfx.launch();
+}
+function land(){
+  var wrap=Math.atan2(Math.sin(ang), Math.cos(ang));
+  var off=Math.abs(wrap);
+  if(off<=0.42){
+    var perfect = off<=0.12;
+    var pts = perfect ? 150 : 100;
+    flips++; streak++; streakEl.textContent=streak;
+    addScore(pts);
+    message=(perfect?'PERFECT! +':'CLEAN FLIP! +')+pts;
+    msgColor='#0E8A72'; msgT=1.4;
+    phase='idle'; charge=0; ang=0; bottleH=0;
+    if(perfect) sfx.perfect(); else sfx.land();
+    for(var i=0;i<18;i++) burst(320+(Math.random()-0.5)*100, TABLE_Y-40-(Math.random()*80), i%2?'#FFC94D':'#FF6F61');
+  } else {
+    phase='tip'; tipT=0; tipDir = wrap>=0?1:-1;
+    sfx.fail();
+    message='TOPPLED!'; msgColor='#D6453A'; msgT=1.4;
+  }
+}
+function endGame(){
+  state='over';
+  overlayEl.querySelector('h1').textContent='Bottle Toppled!';
+  overlayEl.querySelector('p').textContent='Final score '+score+' across '+flips+' clean flips. Press Play again to set the bottle back upright and beat your streak.';
+  $('startBtn').textContent='Play again';
+  overlayEl.classList.remove('hide');
+}
+function burst(x,y,color){
+  particles.push({x:x,y:y,vx:(Math.random()-0.5)*240,vy:-60-Math.random()*180,life:0.7,max:0.7,c:color,s:2+Math.random()*2.6});
+}
+
+/* ---------- input ---------- */
+window.addEventListener('keydown', function(e){
+  var k=e.key;
+  if(k===' '||k==='Spacebar'){
+    e.preventDefault();
+    if(e.repeat) return;
+    beginCharge();
+  }
+});
+window.addEventListener('keyup', function(e){
+  var k=e.key;
+  if(k===' '||k==='Spacebar'){ releaseCharge(); }
+});
+holdBtn.addEventListener('pointerdown', function(e){ e.preventDefault(); beginCharge(); });
+['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(function(ev){ holdBtn.addEventListener(ev, function(){ releaseCharge(); }); });
+
+/* ---------- update ---------- */
+function update(dt){
+  time+=dt;
+  if(msgT>0) msgT-=dt;
+  if(state==='play'){
+    if(charging && phase==='idle'){
+      charge=Math.min(1, charge + CHARGE_RATE*dt);
+    }
+    if(phase==='air'){
+      bottleH += vy*dt; vy -= 900*dt; ang += spin*dt;
+      if(bottleH<=0 && vy<0){ bottleH=0; land(); }
+    } else if(phase==='tip'){
+      tipT+=dt;
+      ang = tipDir*Math.min(Math.PI/2, tipT*5.5);
+      if(tipT>=0.62){
+        if(state==='play'){ endGame(); }
+      }
+    }
+  }
+  for(var i=particles.length-1;i>=0;i--){
+    var p=particles[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=420*dt; p.life-=dt;
+    if(p.life<=0) particles.splice(i,1);
+  }
+}
+
+/* ---------- render ---------- */
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+function drawBottle(x, baseY, angle){
+  ctx.save(); ctx.translate(x, baseY); ctx.rotate(angle);
+  // body
+  ctx.fillStyle='rgba(46,196,166,.25)';
+  roundRect(-19, -80, 38, 80, 10); ctx.fill();
+  ctx.fillStyle='#7DE2D1'; roundRect(-17, -78, 34, 76, 9); ctx.fill();
+  ctx.strokeStyle='#1E9B86'; ctx.lineWidth=2.5; ctx.stroke();
+  // label
+  ctx.fillStyle='#FFF6E4'; roundRect(-17, -58, 34, 30, 3); ctx.fill();
+  ctx.fillStyle='#FF6F61'; ctx.fillRect(-17, -46, 34, 8);
+  // neck
+  ctx.fillStyle='#7DE2D1'; roundRect(-8, -114, 16, 38, 6); ctx.fill();
+  ctx.strokeStyle='#1E9B86'; ctx.lineWidth=2.2; ctx.stroke();
+  // cap
+  ctx.fillStyle='#FF6F61'; roundRect(-10, -124, 20, 12, 4); ctx.fill();
+  // highlight
+  ctx.fillStyle='rgba(255,255,255,.55)'; roundRect(-13, -74, 5, 56, 2.5); ctx.fill();
+  ctx.restore();
+}
+function draw(){
+  // kitchen backdrop
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#FFF1DE'); g.addColorStop(0.6,'#FFE7D2'); g.addColorStop(1,'#FFDCC4');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  if(state==='idle'){ ctx.fillStyle='#FFEFE0'; ctx.fillRect(0,0,W,H); return; }
+  // window
+  roundRect(60, 44, 170, 150, 16); ctx.fillStyle='#BFEFFF'; ctx.fill();
+  ctx.strokeStyle='#FFFFFF'; ctx.lineWidth=8; ctx.stroke();
+  ctx.fillStyle='#FFE066'; ctx.beginPath(); ctx.arc(180,88,22,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#9BE7C4'; ctx.beginPath(); ctx.arc(100,190,44,Math.PI,0); ctx.fill();
+  ctx.fillStyle='#FFFFFF'; ctx.fillRect(141,52,7,134); ctx.fillRect(64,113,162,7);
+  // shelf with jars
+  roundRect(470, 96, 130, 10, 5); ctx.fillStyle='#C98B5B'; ctx.fill();
+  ctx.fillStyle='#FF9C8F'; roundRect(486, 50, 28, 46, 8); ctx.fill();
+  ctx.fillStyle='#FFC94D'; roundRect(522, 62, 26, 34, 8); ctx.fill();
+  ctx.fillStyle='#7DE2D1'; roundRect(558, 44, 26, 52, 8); ctx.fill();
+  // counter
+  var cg=ctx.createLinearGradient(0,TABLE_Y,0,H);
+  cg.addColorStop(0,'#DDA06B'); cg.addColorStop(1,'#B9774A');
+  ctx.fillStyle=cg; ctx.fillRect(0,TABLE_Y,W,H-TABLE_Y);
+  ctx.fillStyle='#F6C995'; ctx.fillRect(0,TABLE_Y,W,8);
+  ctx.strokeStyle='rgba(90,52,20,.18)'; ctx.lineWidth=2;
+  for(var l=0;l<4;l++){ ctx.beginPath(); ctx.moveTo(0,TABLE_Y+28+l*18); ctx.bezierCurveTo(160,TABLE_Y+22+l*18, 420,TABLE_Y+34+l*18, W,TABLE_Y+26+l*18); ctx.stroke(); }
+  // bottle: base sits on table when idle; in air  baseY = TABLE_Y - bottleH
+  var baseY = TABLE_Y - bottleH - 2;
+  var drawAngle = ang;
+  if(phase==='tip') drawAngle = ang;
+  // shadow
+  var shScale=Math.max(0.35, 1-bottleH/260);
+  ctx.fillStyle='rgba(90,52,20,'+(0.25*shScale)+')';
+  ctx.beginPath(); ctx.ellipse(320, TABLE_Y+6, 26*shScale, 6*shScale, 0, 0, Math.PI*2); ctx.fill();
+  // flight trail (arc dots)
+  if(phase==='air'){
+    ctx.fillStyle='rgba(255,111,97,.35)';
+    for(var d=0; d<6; d++){ ctx.beginPath(); ctx.arc(320 - d*2, Math.min(TABLE_Y-4, baseY + d*16), 3, 0, Math.PI*2); ctx.fill(); }
+  }
+  drawBottle(320, baseY, drawAngle);
+  // power meter
+  var mx=120, my=366, mw=400, mh=16;
+  roundRect(mx-10, my-24, mw+20, 62, 16); ctx.fillStyle='rgba(255,255,255,.72)'; ctx.fill();
+  ctx.fillStyle='#1E4F45'; ctx.font='800 11px "Segoe UI",system-ui,sans-serif'; ctx.textAlign='left';
+  ctx.fillText('POWER — release inside a green zone', mx-2, my-8);
+  roundRect(mx, my, mw, mh, 8); ctx.fillStyle='rgba(30,79,69,.14)'; ctx.fill();
+  for(var z=0;z<ZONES.length;z++){
+    var z0=ZONES[z][0], z1=ZONES[z][1];
+    roundRect(mx+z0*mw, my, Math.max(6,(z1-z0)*mw), mh, 6);
+    ctx.fillStyle='#2EC4A6'; ctx.fill();
+    // sweet spot tick
+    ctx.fillStyle='rgba(255,255,255,.8)'; ctx.fillRect(mx+ZONES[z][2]*mw-1, my+2, 2, mh-4);
+  }
+  // marker
+  if(phase==='idle'){
+    var mxx=mx+charge*mw;
+    ctx.fillStyle='#FF6F61'; ctx.fillRect(mxx-2.5, my-6, 5, mh+12);
+    ctx.beginPath(); ctx.moveTo(mxx-8, my-8); ctx.lineTo(mxx+8, my-8); ctx.lineTo(mxx, my+2); ctx.closePath(); ctx.fill();
+  }
+  // status chips on canvas
+  ctx.textAlign='right'; ctx.fillStyle='rgba(30,79,69,.6)'; ctx.font='800 12px "Segoe UI",system-ui,sans-serif';
+  ctx.fillText('Flips '+flips+'  ·  Streak '+streak, 612, 24);
+  if(msgT>0 && message){
+    ctx.textAlign='center'; ctx.fillStyle=msgColor; ctx.font='900 26px "Segoe UI",system-ui,sans-serif';
+    ctx.fillText(message, 320, 200);
+  }
+  // particles
+  for(var pi=0;pi<particles.length;pi++){
+    var pp=particles[pi]; ctx.globalAlpha=Math.max(0,pp.life/pp.max); ctx.fillStyle=pp.c;
+    ctx.beginPath(); ctx.arc(pp.x,pp.y,pp.s,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  if(state==='over'){ ctx.fillStyle='rgba(30,79,69,.25)'; ctx.fillRect(0,0,W,H); }
+}
+function frame(ts){
+  if(!last) last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000); last=ts;
+  if(!paused && (state==='play' || state==='over')) update(dt);
+  if(!paused) draw();
+  requestAnimationFrame(frame);
+}
+window.__dbg=function(){
+  return {state:state, score:score, paused:paused, phase:phase, charge:charge, charging:charging,
+    h:bottleH, ang:ang, vy:vy, spin:spin, streak:streak, flips:flips, zones:ZONES,
+    meter:{x:120, y:366, w:400}, tableY:TABLE_Y};
+};
+fit(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

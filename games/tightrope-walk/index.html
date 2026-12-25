@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Tightrope Walk — playable game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFF9F6;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#25423C;-webkit-user-select:none;user-select:none;touch-action:none}
+#tw-app{position:fixed;inset:0;overflow:hidden;background:#FFF9F6}
+#tw-hud{position:absolute;top:0;left:0;right:0;height:40px;z-index:20;display:flex;align-items:center;gap:6px;padding:6px 8px;pointer-events:none}
+.tw-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid rgba(46,196,166,.35);color:#1E4F45;font-size:.72rem;font-weight:800;line-height:1;white-space:nowrap;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+.tw-chip b{font-size:.8rem;color:#FF6F61}
+.tw-name{max-width:30vw;overflow:hidden;text-overflow:ellipsis}
+.tw-gap{flex:1}
+#tw-hud button{pointer-events:auto;border:1px solid rgba(46,196,166,.4);border-radius:999px;padding:6px 9px;font:inherit;font-size:.68rem;font-weight:800;background:rgba(255,255,255,.92);color:#1E4F45;cursor:pointer;line-height:1;min-height:28px;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+#tw-hud button:active{transform:scale(.95)}
+#muteBtn{padding:4px 7px;font-size:.86rem}
+#tw-stage{position:absolute;top:40px;left:0;right:0;bottom:52px;overflow:hidden}
+#tw-stage canvas{position:absolute;display:block}
+#tw-pad{position:absolute;bottom:0;left:0;right:0;height:52px;z-index:20;display:flex;align-items:center;justify-content:center;gap:8px;padding:5px 6px}
+#tw-pad button{border:1px solid rgba(46,196,166,.45);border-radius:14px;padding:8px 0;width:104px;font:inherit;font-size:.86rem;font-weight:800;background:#FFFFFF;color:#1E4F45;cursor:pointer;min-height:40px;box-shadow:0 2px 8px rgba(30,79,69,.1)}
+#tw-pad button:active,#tw-pad button.on{transform:scale(.96);background:#FFC94D}
+#overlay,#pauseOverlay{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:56px 18px 24px;background:linear-gradient(180deg,rgba(255,249,246,.97),rgba(234,250,243,.96))}
+#overlay.hide{display:none}
+#overlay h1{margin:0;font-size:clamp(1.45rem,5vw,2.1rem);line-height:1.05;color:#1E4F45}
+#overlay p{margin:0;max-width:450px;font-size:.88rem;line-height:1.45;color:#5C6F69}
+.tw-btn{border:0;border-radius:999px;padding:13px 30px;font:inherit;font-size:1rem;font-weight:800;cursor:pointer;background:#FF6F61;color:#FFFFFF;box-shadow:0 8px 20px rgba(255,111,97,.35)}
+.tw-btn:active{transform:scale(.96)}
+#pauseOverlay{display:none;background:rgba(37,66,60,.5);color:#fff}
+#pauseOverlay.show{display:flex}
+#pauseOverlay strong{font-size:1.4rem}
+body.cover #tw-hud,body.cover #tw-pad{display:none}
+body.cover #tw-stage{top:0;bottom:0}
+@media (max-width:470px){.tw-name{display:none}.tw-chip{padding:4px 7px;font-size:.64rem}.tw-chip b{font-size:.72rem}#tw-hud{gap:4px;padding:6px 6px}#tw-hud button{padding:5px 7px;font-size:.6rem}#tw-pad{gap:4px}#tw-pad button{width:92px;font-size:.76rem}}
+</style>
+</head>
+<body>
+<div id="tw-app">
+  <div id="tw-hud">
+    <span class="tw-chip tw-name">Tightrope Walk</span>
+    <span class="tw-chip">Score <b id="score">0</b></span>
+    <span class="tw-chip">Best <b id="best">0</b></span>
+    <span class="tw-chip">Meters <b id="distHud">0</b></span>
+    <span class="tw-gap"></span>
+    <button type="button" id="muteBtn" aria-label="Toggle sound" aria-pressed="false">🔊</button>
+    <button type="button" id="pauseBtn">Pause</button>
+    <button type="button" id="restartBtn">Restart</button>
+  </div>
+  <div id="tw-stage"><canvas id="cv" aria-label="Tightrope Walk balance game"></canvas></div>
+  <div id="tw-pad">
+    <button type="button" id="leanL" aria-label="Lean left">◀ LEAN LEFT</button>
+    <button type="button" id="leanR" aria-label="Lean right">LEAN RIGHT ▶</button>
+  </div>
+  <div id="overlay">
+    <h1>Tightrope Walk</h1>
+    <p>Hold ◀ or ▶ (or the A and D keys) to nudge your balance pole against the wind. The gust arrow shows which way the rope wants you to fall — keep the walker upright and go as far as you can.</p>
+    <button type="button" id="startBtn" class="tw-btn">Start</button>
+  </div>
+  <div id="pauseOverlay"><strong>Paused</strong><button type="button" id="resumeBtn" class="tw-btn">Resume</button></div>
+</div>
+<script>
+(function(){
+'use strict';
+var W=640,H=400;
+var $=function(id){return document.getElementById(id)};
+var cv=$('cv'), ctx=cv.getContext('2d');
+var stageEl=$('tw-stage'), scoreEl=$('score'), bestEl=$('best'), distEl=$('distHud');
+var overlayEl=$('overlay'), pauseOverlayEl=$('pauseOverlay'), pauseBtn=$('pauseBtn'), muteBtn=$('muteBtn');
+var leanL=$('leanL'), leanR=$('leanR');
+var cover = location.search.indexOf('cover=1')>=0;
+if(cover){ document.body.classList.add('cover'); }
+
+/* ---------- sound: CoralMint bubbly pop / boing ---------- */
+var muted=false; try{ muted = localStorage.getItem('sfx_muted')==='1'; }catch(e){}
+muteBtn.textContent = muted ? '🔇' : '🔊';
+muteBtn.setAttribute('aria-pressed', muted?'true':'false');
+var AC=window.AudioContext||window.webkitAudioContext, actx=null;
+function ensureAudio(){
+  if(muted) return null;
+  try{
+    if(!actx && AC){ actx=new AC(); }
+    if(actx){ if(actx.state==='suspended'){ var pr=actx.resume(); if(pr&&pr.catch) pr.catch(function(){}); } return actx; }
+  }catch(e){}
+  return null;
+}
+function tone(freq,dur,type,vol,delay,slide){
+  var a=ensureAudio(); if(!a) return;
+  try{
+    var t=a.currentTime+(delay||0);
+    var o=a.createOscillator(), g=a.createGain();
+    o.type=type||'sine';
+    o.frequency.setValueAtTime(freq,t);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,slide), t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol||0.12), t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t+dur+0.04);
+  }catch(e){}
+}
+var sfx={
+  tap:function(){ tone(660,0.05,'sine',0.06,0,880); },
+  gust:function(){ tone(300,0.2,'sine',0.07,0,380); },
+  fall:function(){ tone(240,0.25,'sine',0.12,0,120); tone(160,0.3,'sine',0.1,0.16,90); },
+  mile:function(){ tone(784,0.12,'sine',0.1,0); tone(1047,0.14,'sine',0.09,0.06); }
+};
+muteBtn.addEventListener('click',function(){
+  muted=!muted;
+  try{ localStorage.setItem('sfx_muted', muted?'1':'0'); }catch(e){}
+  muteBtn.textContent = muted?'🔇':'🔊';
+  muteBtn.setAttribute('aria-pressed', muted?'true':'false');
+  if(!muted) sfx.tap();
+});
+['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev, function(){ ensureAudio(); }, {passive:true}); });
+
+function fit(){
+  var r=stageEl.getBoundingClientRect();
+  var sc=Math.min(r.width/W, r.height/H);
+  var w=Math.max(1,Math.floor(W*sc)), h=Math.max(1,Math.floor(H*sc));
+  cv.style.width=w+'px'; cv.style.height=h+'px';
+  cv.style.left=Math.floor((r.width-w)/2)+'px'; cv.style.top=Math.floor((r.height-h)/2)+'px';
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',fit);
+
+var ROPE_Y=268, MAX_TILT=0.7;
+var state='idle', paused=false, score=0, dist=0, time=0;
+var angle=0, omega=0, wind=0, windTarget=0, windT=0, input=0;
+var keys={l:false, r:false}, touchL=false, touchR=false;
+var particles=[], nextMile=0, totalMiles=0, last=0, shake=0, gustT=0;
+var best=0; try{ best=Number(localStorage.getItem('gx_tightrope-walk_best')||0)||0; }catch(e){}
+bestEl.textContent=best;
+
+function setScore(v){ score=v; scoreEl.textContent=v; if(v>best){ best=v; try{ localStorage.setItem('gx_tightrope-walk_best',String(v)); }catch(e){} } bestEl.textContent=best; }
+function setPaused(v){ paused=!!v; pauseOverlayEl.classList.toggle('show',paused); pauseBtn.textContent=paused?'Resume':'Pause'; }
+pauseBtn.addEventListener('click', function(){ sfx.tap(); setPaused(!paused); });
+$('resumeBtn').addEventListener('click', function(){ sfx.tap(); setPaused(false); });
+$('restartBtn').addEventListener('click', function(){ sfx.tap(); startGame(); });
+$('startBtn').addEventListener('click', function(){ sfx.tap(); startGame(); });
+
+function startGame(){
+  score=0; setScore(0); dist=0; distEl.textContent='0'; totalMiles=0; nextMile=0;
+  angle=0; omega=0; wind=0; windTarget=0; windT=0.8; input=0;
+  keys.l=false; keys.r=false; touchL=false; touchR=false;
+  shake=0; particles=[];
+  overlayEl.classList.add('hide'); setPaused(false);
+  state='play';
+}
+function fall(){
+  state='over';
+  shake=0.5;
+  sfx.fall();
+  for(var i=0;i<18;i++) particles.push({x:320+(Math.random()-0.5)*60, y:ROPE_Y-40, vx:(Math.random()-0.5)*220, vy:-60-Math.random()*120, life:0.6, max:0.6, c:(i%2?'#FFC94D':'#FF6F61'), s:2+Math.random()*2.4});
+  overlayEl.querySelector('h1').textContent='Whoops — You Fell!';
+  overlayEl.querySelector('p').textContent='Final score '+score+' after '+Math.floor(dist/10)+' metres on the rope. Press Play again to climb back up and chase your record.';
+  $('startBtn').textContent='Play again';
+  overlayEl.classList.remove('hide');
+}
+
+/* ---------- input ---------- */
+window.addEventListener('keydown', function(e){
+  var k=e.key;
+  if(k==='ArrowLeft'||k==='a'||k==='A'){ keys.l=true; e.preventDefault(); }
+  else if(k==='ArrowRight'||k==='d'||k==='D'){ keys.r=true; e.preventDefault(); }
+});
+window.addEventListener('keyup', function(e){
+  var k=e.key;
+  if(k==='ArrowLeft'||k==='a'||k==='A') keys.l=false;
+  else if(k==='ArrowRight'||k==='d'||k==='D') keys.r=false;
+});
+function hold(id, on, off){
+  var b=$(id);
+  b.addEventListener('pointerdown', function(e){ e.preventDefault(); on(); });
+  ['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(function(ev){ b.addEventListener(ev, function(){ off(); }); });
+}
+hold('leanL', function(){ touchL=true; leanL.classList.add('on'); }, function(){ touchL=false; leanL.classList.remove('on'); });
+hold('leanR', function(){ touchR=true; leanR.classList.add('on'); }, function(){ touchR=false; leanR.classList.remove('on'); });
+cv.addEventListener('pointerdown', function(ev){
+  if(state!=='play'||paused) return;
+  var r=cv.getBoundingClientRect();
+  var px=((ev.clientX||0)-r.left)/r.width*W;
+  if(px < W/2) touchL=true; else touchR=true;
+});
+['pointerup','pointercancel','pointerleave'].forEach(function(ev){ cv.addEventListener(ev, function(){ touchL=false; touchR=false; }); });
+
+/* ---------- update ---------- */
+function update(dt){
+  time+=dt;
+  shake=Math.max(0, shake-dt);
+  if(state==='play'){
+    var speed = 62 + Math.min(46, dist*0.01);
+    dist += speed*dt;
+    distEl.textContent=Math.floor(dist/10);
+    setScore(Math.floor(dist/4));
+    // wind
+    windT -= dt;
+    if(windT<=0){
+      windTarget = (Math.random()*2-1)*1.0;
+      if(Math.abs(windTarget)<0.25) windTarget = windTarget<0 ? -0.45 : 0.45;
+      windT = 1.4 + Math.random()*1.8;
+      gustT=0.5;
+    }
+    wind += (windTarget-wind)*Math.min(1, 1.3*dt);
+    // inputs
+    input = 0;
+    if(keys.l || touchL) input -= 1;
+    if(keys.r || touchR) input += 1;
+    // physics
+    omega += Math.sin(angle)*2.4*dt;
+    omega += wind*1.4*dt;
+    omega += input*5.2*dt;
+    omega -= omega*1.4*dt;
+    angle += omega*dt;
+    if(Math.abs(angle) > MAX_TILT){ angle = Math.sign(angle)*MAX_TILT; fall(); return; }
+    // milestones feedback
+    if(Math.floor(dist/10) >= nextMile + 25){ nextMile = Math.floor(dist/10/25)*25; totalMiles++; sfx.mile(); }
+  }
+  for(var i=particles.length-1;i>=0;i--){
+    var p=particles[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=300*dt; p.life-=dt;
+    if(p.life<=0) particles.splice(i,1);
+  }
+}
+
+/* ---------- render ---------- */
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+function draw(){
+  ctx.save();
+  if(shake>0) ctx.translate((Math.random()-0.5)*shake*22,(Math.random()-0.5)*shake*14);
+  var sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#A9E7F5'); sky.addColorStop(0.55,'#D9F6EC'); sky.addColorStop(1,'#FFF0CC');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+  // sun
+  ctx.fillStyle='#FFE066'; ctx.beginPath(); ctx.arc(560,54,30,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(255,224,102,.35)'; ctx.beginPath(); ctx.arc(560,54,46,0,Math.PI*2); ctx.fill();
+  // clouds drifting with parallax
+  ctx.fillStyle='rgba(255,255,255,.9)';
+  for(var c=0;c<4;c++){
+    var cxp = ((c*190 - dist*0.25) % 900 + 900) % 900 - 80;
+    var cyp = 50 + c*26;
+    ctx.beginPath(); ctx.arc(cxp,cyp,18,0,Math.PI*2); ctx.arc(cxp+22,cyp+3,14,0,Math.PI*2); ctx.arc(cxp-20,cyp+6,12,0,Math.PI*2); ctx.fill();
+  }
+  // distant hills
+  ctx.fillStyle='#9BE7C4';
+  ctx.beginPath(); ctx.moveTo(0,250);
+  for(var hx=0;hx<=W;hx+=20){ ctx.lineTo(hx, 215 + Math.sin((hx+dist*0.3)*0.012)*18 + Math.sin((hx+dist*0.3)*0.03)*6); }
+  ctx.lineTo(W,260); ctx.lineTo(0,260); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#7DD6AD';
+  ctx.beginPath(); ctx.moveTo(0,268);
+  for(var hx2=0;hx2<=W;hx2+=20){ ctx.lineTo(hx2, 240 + Math.sin((hx2+dist*0.5)*0.02+1)*10); }
+  ctx.lineTo(W,280); ctx.lineTo(0,280); ctx.closePath(); ctx.fill();
+  if(state==='idle'){ ctx.restore(); return; }
+  // ground band
+  ctx.fillStyle='#4FBF95'; ctx.fillRect(0,280,W,H-280);
+  ctx.fillStyle='rgba(255,255,255,.25)';
+  for(var g=0;g<40;g++){ var gx=((g*53 - dist*0.6)%660+660)%660-10; ctx.fillRect(gx, 300+(g*17)%70, 2, 2); }
+  // poles every 260 px of distance
+  var poleBase=Math.floor(dist/260)*260;
+  for(var k=-1;k<4;k++){
+    var pw=poleBase + k*260;
+    var sx=320 + (pw - dist);
+    if(sx<-20||sx>W+20) continue;
+    roundRect(sx-6, 150, 12, 140, 5); ctx.fillStyle='#C98B5B'; ctx.fill();
+    ctx.fillStyle='#8B5E3C'; roundRect(sx-16, 144, 32, 10, 4); ctx.fill();
+    ctx.fillStyle='#FF6F61'; ctx.beginPath(); ctx.moveTo(sx, 108); ctx.lineTo(sx+16, 144); ctx.lineTo(sx-16, 144); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#FFF'; ctx.font='800 11px "Segoe UI",system-ui,sans-serif'; ctx.textAlign='center';
+    ctx.fillText((pw/10)+'m', sx, 164);
+  }
+  // rope
+  ctx.strokeStyle='#8B5E3C'; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.moveTo(0, ROPE_Y+6); ctx.lineTo(W, ROPE_Y+6); ctx.stroke();
+  ctx.strokeStyle='rgba(139,94,60,.35)'; ctx.lineWidth=2;
+  for(var rp=0; rp<W; rp+=24){ var rx=rp - (dist%24); ctx.beginPath(); ctx.moveTo(rx, ROPE_Y+6); ctx.lineTo(rx-8, ROPE_Y+16); ctx.stroke(); }
+  // wind arrow
+  if(Math.abs(wind)>0.05){
+    var wx=320, wy=86; var wl=30+Math.abs(wind)*70;
+    ctx.strokeStyle='rgba(46,196,166,.85)'; ctx.lineWidth=5; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + wind*wl, wy); ctx.stroke();
+    var dir=wind>0?1:-1, tipx=wx+wind*wl;
+    ctx.beginPath(); ctx.moveTo(tipx, wy); ctx.lineTo(tipx-dir*14, wy-9); ctx.moveTo(tipx, wy); ctx.lineTo(tipx-dir*14, wy+9); ctx.stroke();
+    ctx.fillStyle='#1E4F45'; ctx.font='800 11px "Segoe UI",system-ui,sans-serif'; ctx.textAlign='center';
+    ctx.fillText('WIND', wx, wy-16);
+  }
+  // walker
+  var px2=320, footY=ROPE_Y+2;
+  ctx.save(); ctx.translate(px2, footY); ctx.rotate(angle);
+  // pole (long, horizontal, held in hands)
+  ctx.strokeStyle='#FF6F61'; ctx.lineWidth=9; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(-120, -96); ctx.lineTo(120, -96); ctx.stroke();
+  ctx.fillStyle='#FFC94D'; ctx.beginPath(); ctx.arc(-120,-96,9,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(120,-96,9,0,Math.PI*2); ctx.fill();
+  // legs
+  ctx.strokeStyle='#1E4F45'; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(-10,-46); ctx.lineTo(-14,0); ctx.moveTo(10,-46); ctx.lineTo(14,0); ctx.stroke();
+  // body
+  ctx.fillStyle='#2EC4A6'; roundRect(-18,-96,36,56,14); ctx.fill();
+  // arms up to pole
+  ctx.strokeStyle='#2EC4A6'; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(-18,-80); ctx.lineTo(-40,-94); ctx.moveTo(18,-80); ctx.lineTo(40,-94); ctx.stroke();
+  // head
+  ctx.fillStyle='#FFD2A6'; ctx.beginPath(); ctx.arc(0,-116,17,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#FFC94D'; ctx.beginPath(); ctx.arc(0,-124,17,Math.PI,0); ctx.fill();
+  ctx.fillStyle='#1E4F45'; ctx.beginPath(); ctx.arc(-5,-114,2.4,0,Math.PI*2); ctx.arc(5,-114,2.4,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+  // tilt indicator arc
+  var arcX=320, arcY=ROPE_Y+6;
+  ctx.strokeStyle='rgba(30,79,69,.2)'; ctx.lineWidth=6;
+  ctx.beginPath(); ctx.arc(arcX, arcY, 118, -Math.PI/2-0.7, -Math.PI/2+0.7); ctx.stroke();
+  var na=-Math.PI/2 + angle;
+  ctx.strokeStyle=Math.abs(angle)>0.45?'#FF6F61':'#2EC4A6'; ctx.lineWidth=6;
+  ctx.beginPath(); ctx.arc(arcX, arcY, 118, -Math.PI/2, na, angle<0); ctx.stroke();
+  // particles
+  for(var pi=0;pi<particles.length;pi++){
+    var pp=particles[pi]; ctx.globalAlpha=Math.max(0,pp.life/pp.max); ctx.fillStyle=pp.c;
+    ctx.beginPath(); ctx.arc(pp.x,pp.y,pp.s,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  // legend
+  ctx.textAlign='left'; ctx.fillStyle='rgba(30,79,69,.65)'; ctx.font='800 12px "Segoe UI",system-ui,sans-serif';
+  ctx.fillText('Distance '+Math.floor(dist/10)+' m', 16, 24);
+  ctx.fillText('Tilt '+(angle*57.3).toFixed(0)+'°', 16, 42);
+  if(state==='over'){ ctx.fillStyle='rgba(30,79,69,.25)'; ctx.fillRect(0,0,W,H); }
+  ctx.restore();
+}
+function frame(ts){
+  if(!last) last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000); last=ts;
+  if(!paused && (state==='play' || state==='over')) update(dt);
+  if(!paused) draw();
+  requestAnimationFrame(frame);
+}
+window.__dbg=function(){
+  return {state:state, score:score, paused:paused, dist:dist, angle:angle, omega:omega,
+    wind:wind, windTarget:windTarget, input:input, maxTilt:MAX_TILT, speed:62+Math.min(46,dist*0.01)};
+};
+fit(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
