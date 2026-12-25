@@ -224,3 +224,29 @@ body.cm-consent-showing .cm-fab{display:none}
 @media (min-width:1240px){
   .cm-board{column-count:5}
 }
+
+/* Playgama partner picks — featured shelf (2 cols phone, 3 tablet, 4 desktop) */
+.cm-feat{padding:8px 12px 4px}
+.cm-feat-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 2px 8px}
+.cm-feat-title{font-size:1.16rem;margin:0;line-height:1.15;letter-spacing:-.02em}
+.cm-feat-sub{font-size:.68rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--cm-coral)}
+.cm-feat-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cm-feat-cell{min-width:0;list-style:none}
+.cm-feat-link{display:block;height:100%;background:var(--cm-card);border:1px solid var(--cm-line);border-radius:16px;padding:5px 5px 0;text-decoration:none;color:var(--cm-ink);box-shadow:0 6px 16px rgba(30,42,39,.06);transition:transform .14s ease,box-shadow .14s ease}
+.cm-feat-link:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(30,42,39,.1);color:var(--cm-ink)}
+.cm-feat-media{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:11px;background:var(--cm-mint-soft)}
+.cm-feat-img{width:100%;height:100%;object-fit:cover;display:block}
+.cm-feat-tag{position:absolute;left:6px;top:6px;display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:rgba(30,42,39,.8);color:#fff;font-size:.52rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:1.5}
+.cm-feat-go{position:absolute;right:6px;bottom:6px;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;background:var(--cm-coral);color:#fff;font-size:.55rem;line-height:1}
+.cm-feat-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding:6px 4px 7px;min-height:2.35em;font-weight:800;font-size:.8rem;line-height:1.18;letter-spacing:-.01em;color:var(--cm-ink);overflow-wrap:anywhere}
+.cm-feat-grid-related{margin-top:6px}
+.cm-partner-stage .cm-stage-pill{background:var(--cm-coral)}
+.cm-stage-wide .game-frame{aspect-ratio:16/9;max-height:none}
+@media (min-width:700px){
+  .cm-feat{padding-left:20px;padding-right:20px}
+  .cm-feat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+}
+@media (min-width:960px){
+  .cm-feat{padding-left:28px;padding-right:28px}
+  .cm-feat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+}
